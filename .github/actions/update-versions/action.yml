@@ -39,7 +39,6 @@ runs:
         LaunchDarkly.xcodeproj/project.pbxproj
 
         sed -i .bak -E \
-            -e "s/pod 'LaunchDarkly', '~> [0-9]+.[0-9]+'/pod 'LaunchDarkly', '~> ${{ steps.version.outputs.major }}.${{ steps.version.outputs.minor }}'/" \
             -e "s/github \"launchdarkly\/ios-client-sdk\" ~> [0-9]+.[0-9]+/github \"launchdarkly\/ios-client-sdk\" ~> ${{ steps.version.outputs.major }}.${{ steps.version.outputs.minor }}/" README.md
 
         rm -f LaunchDarkly.xcodeproj/project.pbxproj.bak README.md.bak
