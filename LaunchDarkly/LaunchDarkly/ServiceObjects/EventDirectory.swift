@@ -804,9 +804,10 @@ extension EventDirectory {
     ///   directory, which is what stops counting against capacity.
     func discard(lastWrittenBefore cutoff: Date, sparing sending: Set<String>) -> (events: Int, counted: EventTally) {
         ioLock.assertOwned()
-        let contents = (try? FileManager.default.contentsOfDirectory(at: disk.directory,
-                                                                     includingPropertiesForKeys: EventDirectory.listedKeys,
-                                                                     options: [.skipsHiddenFiles])) ?? []
+        let listing = try? FileManager.default.contentsOfDirectory(at: disk.directory,
+                                                                   includingPropertiesForKeys: EventDirectory.listedKeys,
+                                                                   options: [.skipsHiddenFiles])
+        let contents = listing ?? []
         var events = 0
         var counted = EventTally()
         for file in contents where EventDirectory.listed(file).modified.map({ $0 < cutoff }) ?? false {
@@ -834,6 +835,19 @@ extension EventDirectory {
                 counted += stored.removeValue(forKey: payloadId)?.tally ?? EventTally()
             } else {
                 events += EventDirectory.discardIfAbandonedLog(file)
+            }
+        }
+
+        // A batch counted here that another store in this process removed, or that another process sharing the
+        // directory delivered or discarded, stops counting now rather than at the next listing, which offline may be
+        // a long way off. One gone any other way is left for that listing to report as lost.
+        if listing != nil {
+            let present = Set(contents.map(\.lastPathComponent).filter(EventDirectory.isOwnBatch)
+                .map { EventDirectory.parse(batchName: $0).payloadId })
+            for (payloadId, batch) in stored where !present.contains(payloadId) && !sending.contains(payloadId)
+                && (sharesDirectoryWithOtherProcesses || EventDirectory.wasRemovedInThisProcess(payloadId)) {
+                counted += batch.tally
+                stored[payloadId] = nil
             }
         }
         return (events, counted)
