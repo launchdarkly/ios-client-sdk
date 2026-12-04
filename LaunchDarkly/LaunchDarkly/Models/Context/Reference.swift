@@ -185,9 +185,8 @@ public struct Reference: Codable {
         }
 
         self.init()
-        // Without a leading slash a name is already a literal reference, which does not escape. With one, it has to be
-        // written as a one-component path, or it would parse as a path of its own.
-        if value.first == "/" {
+        // A string without a leading '/' is already a literal name; with one, it must be escaped into a path.
+        if value.hasPrefix("/") {
             self.rawPath = "/" + value.replacingOccurrences(of: "~", with: "~0").replacingOccurrences(of: "/", with: "~1")
         } else {
             self.rawPath = value
