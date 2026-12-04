@@ -159,7 +159,7 @@ final class DiagnosticReporterSpec: XCTestCase {
             tst.subject.sendInitAfterLaunchGate(of: events)
             events.isOnline = true
             tst.subject.setMode(.foreground, online: true)
-            events.flushAtClose()
+            events.flushAtClose {}
             events.isOnline = false
         }
 

@@ -34,7 +34,8 @@ class NullEventProcessor: EventProcessor {
         flushReportingOutcome(completion: completion)
     }
 
-    func flushAtClose() {
+    func flushAtClose(closed: @escaping () -> Void) {
+        closed()
     }
 
     func commitRecordedEvents() {

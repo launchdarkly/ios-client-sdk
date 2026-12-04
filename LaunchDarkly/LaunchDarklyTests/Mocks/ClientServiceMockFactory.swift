@@ -91,6 +91,10 @@ final class ClientServiceMockFactory: ClientServiceCreating {
         mock.flushReportingOutcomeCallback = { [weak mock] in
             mock?.flushReportingOutcomeReceivedCompletion?(true)
         }
+        // Closed at once by default, so that a start after a close does not wait on a store that never answers.
+        mock.flushAtCloseCallback = { [weak mock] in
+            mock?.flushAtCloseReceivedClosed?()
+        }
         return mock
     }
 
