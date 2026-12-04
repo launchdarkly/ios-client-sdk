@@ -22,6 +22,23 @@ final class ReferenceSpec: XCTestCase {
             XCTAssertEqual(lhs == rhs, expected)
         }
     }
+    func testLiteralRawPath() {
+        let tests: [(String, String)] = [
+            ("name", "name"),
+            ("~name", "~name"),
+            ("a/b", "a/b"),
+            ("/name", "/~1name"),
+            ("/b/c", "/~1b~1c"),
+            ("/~x", "/~1~0x")
+        ]
+
+        for (literal, raw) in tests {
+            let reference = Reference(literal: literal)
+            XCTAssertEqual(reference.raw(), raw)
+            XCTAssertEqual(Reference(raw), reference)
+        }
+    }
+
     func testFailsWithCorrectError() {
         let tests: [(String, ReferenceError)] = [
             ("", .empty),
