@@ -87,7 +87,7 @@ To use the [Carthage](https://github.com/Carthage/Carthage) dependency manager t
 To integrate LaunchDarkly into your Xcode project using Carthage, specify it in your `Cartfile`:
 
 ```ogdl
-github "launchdarkly/ios-client-sdk" ~> 11.8
+github "launchdarkly/ios-client-sdk" ~> 11.9
 ```
 
 ### Manual installation
