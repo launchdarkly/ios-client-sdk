@@ -2331,6 +2331,7 @@ final class EventStoreSpec: QuickSpec {
                 _ = store.closeBatch()
                 try EventStoreSpec.age(try EventStoreSpec.onlyBatchFile(in: store), byDays: 8)
                 let reader = EventStoreSpec.reader(sharing: store)
+                reader.sharesDirectoryWithOtherProcesses = false
                 _ = reader.listPendingBatches()
                 expect(reader.pendingEventCount) == 2
 
