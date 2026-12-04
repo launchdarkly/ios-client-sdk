@@ -215,11 +215,11 @@ final class DeliveryRetryState {
         }
     }
 
-    /// A failure of a post that went through a wait, as `flushAtClose()` and the blocking `flushAndWait` may: an extra
-    /// try, not a step of the backoff. It leaves the attempt count and the ceiling as they were, so a caller flushing
-    /// through a refusal several times does not push flush, the periodic delivery and the retry out to the hour. A
-    /// `Retry-After` can still make the wait longer, never shorter. Once the wait has run out it is the next step of
-    /// the backoff.
+    /// A failure of a post that went through a wait, as `flushAtClose(closed:)` and the blocking `flushAndWait` may: an
+    /// extra try, not a step of the backoff. It leaves the attempt count and the ceiling as they were, so a caller
+    /// flushing through a refusal several times does not push flush, the periodic delivery and the retry out to the
+    /// hour. A `Retry-After` can still make the wait longer, never shorter. Once the wait has run out it is the next
+    /// step of the backoff.
     ///
     /// - Parameters: as `recordFailure(unexpected:retryAfter:)`.
     /// - Returns: how long nothing may be posted.

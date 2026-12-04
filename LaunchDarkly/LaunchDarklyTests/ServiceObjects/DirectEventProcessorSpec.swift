@@ -473,7 +473,7 @@ class DirectEventProcessorSpec: QuickSpec {
                                                     featureFlag: trackedFlag, context: context, includeReason: false)
                 reporter.record(CustomEvent(key: "an-event", context: context))
 
-                reporter.flushAtClose()
+                reporter.flushAtCloseWaitingForTheStore()
                 observed.commits.sync {}
                 // Queued behind the delivery closing asked for, so that has run by the time this is answered.
                 expect(outcome(of: reporter)) == false
@@ -2112,7 +2112,7 @@ class DirectEventProcessorSpec: QuickSpec {
             it("stops at close") {
                 testContext = TestContext(eventFlushInterval: Constants.eventFlushIntervalHalfSecond)
                 testContext.eventProcessor.isOnline = true
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtClose {}
                 testContext.eventProcessor.isOnline = false
                 expect(testContext.eventProcessor.isReportingActive) == false
             }
@@ -2189,11 +2189,10 @@ extension DirectEventProcessorSpec {
                 testContext.eventProcessor.occupyQueue(until: released)
                 testContext.eventProcessor.record(CustomEvent(key: "an-event", context: testContext.context))
 
-                let started = Date()
-                testContext.eventProcessor.flushAtClose()
+                let closed = DispatchSemaphore(value: 0)
+                testContext.eventProcessor.flushAtClose { closed.signal() }
 
-                // The delivery it then waits for never starts, so it waits out what is left of the budget.
-                expect(Date().timeIntervalSince(started)) < DirectEventProcessor.flushAtCloseBudget + Constants.closingSlack
+                expect(closed.wait(timeout: .now() + Constants.deliveryTimeout)) == .success
                 // Waited for, since a stalled simulator can use up the budget before the commit is done; the delivery
                 // queue stays held until the test ends, so the commit still cannot have been waiting on it.
                 expect(eventsLeftOnDisk().compactMap { $0.keyField }).toEventually(equal(["an-event"]), timeout: Constants.deliveryTimeout)
@@ -2713,7 +2712,7 @@ extension DirectEventProcessorSpec {
                 expect(totalCommits) < trackers
             }
 
-            itPersisting("returns from closing within its budget while the final commit is stalled on the disk, and still writes it") {
+            itPersisting("returns from closing at once while the final commit is stalled on the disk, stops holding a start in its place at its budget, and still writes it") {
                 var config = LDConfig.stub
                 config.eventPersistence = .deferred
                 let serviceMock = DarklyServiceMock()
@@ -2732,13 +2731,14 @@ extension DirectEventProcessorSpec {
                 let reporter = DirectEventProcessor(service: serviceMock, onSyncComplete: nil, store: store, encoding: .codable, commitQueue: DispatchQueue(label: "com.launchdarkly.tests.commits"), pacing: .noWaits).started()
                 reporter.record(CustomEvent(key: "before-close", context: LDContext.stub()))
 
-                let started = Date()
-                reporter.flushAtClose()
-                let took = Date().timeIntervalSince(started)
-                diskAnswers.leave()
+                let closed = DispatchSemaphore(value: 0)
+                reporter.flushAtClose { closed.signal() }
 
-                expect(stalled.wait(timeout: .now())) == .success
-                expect(took) < DirectEventProcessor.flushAtCloseBudget + Constants.closingSlack
+                // Returned ahead of the budget, which is all that lets `closed` go while the commit is stalled.
+                expect(closed.wait(timeout: .now())) == .timedOut
+                expect(stalled.wait(timeout: .now() + Constants.deliveryTimeout)) == .success
+                expect(closed.wait(timeout: .now() + DirectEventProcessor.flushAtCloseBudget + Constants.closingSlack)) == .success
+                diskAnswers.leave()
                 let keysOnDisk = { inner.payloadsOnDisk.compactMap { try? JSONDecoder().decode(LDValue.self, from: $0).keyField } }
                 expect(keysOnDisk()).toEventually(contain("before-close"), timeout: Constants.deliveryTimeout)
             }
@@ -2787,7 +2787,7 @@ extension DirectEventProcessorSpec {
             itPersisting("leaves what it recorded before closing offline as a batch, which a client started in its place in the same run delivers") {
                 testContext = TestContext(eventFlushInterval: 3600)
                 testContext.eventProcessor.record(CustomEvent(key: "before-close", context: testContext.context))
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtCloseWaitingForTheStore()
 
                 // Started while the closed client is still around, so its store is too: recovery runs only at start, and
                 // leaves alone a log a store in this process has open.
@@ -2819,7 +2819,7 @@ extension DirectEventProcessorSpec {
                 reporter.commitRecordedEvents()
                 expect(store.isPersisting) == false
 
-                reporter.flushAtClose()
+                reporter.flushAtCloseWaitingForTheStore()
 
                 let replacement = DirectEventProcessor(service: serviceMock, onSyncComplete: nil, store: EventStore.sharing(store.directory!), pacing: .noWaits).started()
                 replacement.isOnline = true
@@ -2832,7 +2832,7 @@ extension DirectEventProcessorSpec {
             itPersisting("writes nothing it is given after closing") {
                 testContext = TestContext()
                 testContext.eventProcessor.record(CustomEvent(key: "before-close", context: testContext.context))
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtCloseWaitingForTheStore()
                 testContext.eventProcessor.record(CustomEvent(key: "after-close", context: testContext.context))
                 testContext.eventProcessor.commitRecordedEvents()
 
@@ -2866,7 +2866,7 @@ extension DirectEventProcessorSpec {
                     heldAfterRecording = reporter.pendingEventsForTesting.count
                     countedAfterRecording = reporter.withContextSummarizer { $0.hasLoggedRequests }
                 }
-                reporter.flushAtClose()
+                reporter.flushAtCloseWaitingForTheStore()
 
                 expect(heldAfterRecording) == 0
                 expect(countedAfterRecording) == false
@@ -3068,7 +3068,7 @@ extension DirectEventProcessorSpec {
                     while lock.withLock({ evaluated }) < 1_000 {
                         usleep(500)
                     }
-                    processor.flushAtClose()
+                    processor.flushAtCloseWaitingForTheStore()
                     processor.isOnline = false
                     expect(recording.wait(timeout: .now() + 20)) == .success
                     // Queued behind the delivery closing asked for, so that has run by the time this is answered.
@@ -4268,60 +4268,40 @@ extension DirectEventProcessorSpec {
                 expect(testContext.serviceMock.publishEventDataCallCount) == 1
 
                 // What LDClient.close() does.
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtClose {}
                 testContext.eventProcessor.isOnline = false
 
                 expect(testContext.serviceMock.publishedEventPayloads.dropFirst().flatMap(customKeys))
                     .toEventually(equal(["refused", "at-close"]), timeout: Constants.deliveryTimeout)
             }
 
-            it("returns from closing once the closing delivery has been answered") {
-                testContext = TestContext()
-                testContext.eventProcessor.record(CustomEvent(key: "at-close", context: testContext.context))
-                testContext.eventProcessor.isOnline = true
-
-                let started = Date()
-                testContext.eventProcessor.flushAtClose()
-                let took = Date().timeIntervalSince(started)
-
-                // Closing gives up at its budget, which a stalled simulator can use up; only a close that returned sooner
-                // shows it waited for the answer.
-                if took < DirectEventProcessor.flushAtCloseBudget {
-                    expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)) == [["at-close"]]
-                }
-                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys))
-                    .toEventually(equal([["at-close"]]), timeout: Constants.deliveryTimeout)
-            }
-
-            it("returns from closing within its budget while the closing delivery waits behind another, which still posts") {
+            it("returns from closing without waiting for the closing delivery, which posts once the delivery ahead of it ends") {
                 testContext = TestContext()
                 testContext.eventProcessor.record(CustomEvent(key: "at-close", context: testContext.context))
                 testContext.eventProcessor.isOnline = true
                 let released = DispatchSemaphore(value: 0)
                 testContext.eventProcessor.occupyQueue(until: released)
 
-                let started = Date()
-                testContext.eventProcessor.flushAtClose()
-                let took = Date().timeIntervalSince(started)
+                testContext.eventProcessor.flushAtCloseWaitingForTheStore()
+                testContext.eventProcessor.isOnline = false
+
+                // Returned with the delivery queue still held, so the closing delivery cannot have posted yet.
+                expect(testContext.serviceMock.publishEventDataCallCount) == 0
                 released.signal()
-
-                expect(took) > DirectEventProcessor.flushAtCloseBudget - 0.1
-                expect(took) < DirectEventProcessor.flushAtCloseBudget + Constants.closingSlack
                 expect(testContext.serviceMock.publishedEventPayloads.map(customKeys))
                     .toEventually(equal([["at-close"]]), timeout: Constants.deliveryTimeout)
             }
 
-            it("does not wait at close while offline, where the closing delivery sends nothing") {
+            it("sends nothing at close while offline, once the delivery ahead of the closing one ends") {
                 testContext = TestContext()
                 testContext.eventProcessor.record(CustomEvent(key: "at-close", context: testContext.context))
                 let released = DispatchSemaphore(value: 0)
-                defer { released.signal() }
                 testContext.eventProcessor.occupyQueue(until: released)
 
-                let started = Date()
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtCloseWaitingForTheStore()
+                released.signal()
+                waitLettingTimersFire(0.5)
 
-                expect(Date().timeIntervalSince(started)) < 0.5
                 expect(testContext.serviceMock.publishEventDataCallCount) == 0
             }
 
@@ -4403,7 +4383,7 @@ extension DirectEventProcessorSpec {
                 testContext = TestContext()
                 testContext.eventProcessor.record(CustomEvent(key: "an-event", context: testContext.context))
 
-                testContext.eventProcessor.flushAtClose()
+                testContext.eventProcessor.flushAtClose {}
                 waitLettingTimersFire(0.5)
 
                 expect(testContext.serviceMock.publishEventDataCallCount) == 0
@@ -5017,6 +4997,15 @@ private final class RecoveryObservingStore: EventStoring {
             _ = release.wait(timeout: .now() + 5)
         }
         inner.preparePayloadsFromInterruptedLogs()
+    }
+}
+
+private extension DirectEventProcessor {
+    /// What `LDClient.close()` asks of it, then waiting as a client started in its place would, for the store to close.
+    func flushAtCloseWaitingForTheStore() {
+        let closed = DispatchSemaphore(value: 0)
+        flushAtClose { closed.signal() }
+        _ = closed.wait(timeout: .now() + DirectEventProcessorSpec.Constants.deliveryTimeout)
     }
 }
 

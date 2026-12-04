@@ -14,10 +14,10 @@ final class EventDeliveryRun {
         }
     }
 
-    /// Whether it is `flushAtClose()`'s, which runs although closing has turned `isOnline` off since. The delivery one of its failures sets for the end of the wait is another one, held
+    /// Whether it is `flushAtClose(closed:)`'s, which runs although closing has turned `isOnline` off since. The delivery one of its failures sets for the end of the wait is another one, held
     /// by the backoff, and finds the reporter offline as any other.
     let isClosing: Bool
-    /// Whether it posts whatever wait the backoff is in: `flushAtClose()`'s, and `flushBypassingBackoff(completion:)`'s.
+    /// Whether it posts whatever wait the backoff is in: `flushAtClose(closed:)`'s, and `flushBypassingBackoff(completion:)`'s.
     let bypassesBackoff: Bool
 
     /// The least time between one paced batch's answer and the next batch's request.
@@ -122,7 +122,7 @@ final class EventDeliveryScheduler {
     private struct Queued {
         /// The callers waiting on it.
         var waiters: [FlushOutcomeReceiver]
-        /// Whether it is `flushAtClose()`'s, or has been joined by it.
+        /// Whether it is `flushAtClose(closed:)`'s, or has been joined by it.
         var isClosing: Bool
         /// Whether a caller bypassing the backoff asked for it, or joined it.
         var bypassesBackoff: Bool
@@ -173,7 +173,7 @@ final class EventDeliveryScheduler {
     /// only if both got out.
     ///
     /// - Parameters:
-    ///   - closing: whether it is `flushAtClose()`'s, which a queued delivery it joins becomes.
+    ///   - closing: whether it is `flushAtClose(closed:)`'s, which a queued delivery it joins becomes.
     ///   - bypassingBackoff: whether it posts whatever wait the backoff is in, which a queued delivery it joins does too.
     ///   - paced: whether nobody asked for it, so that it gives way to flag requests. One that is not ends the pacing of
     ///     the delivery running, so that it is not held behind it.

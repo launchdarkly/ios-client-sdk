@@ -3,7 +3,7 @@ import OSLog
 
 /// What an `EventBatchDeliverer` asks of the processor it delivers for, and tells it.
 protocol EventBatchDelivererOwner: AnyObject {
-    /// Whether the reporter is online. Only `flushAtClose()`'s delivery posts while it is not.
+    /// Whether the reporter is online. Only `flushAtClose(closed:)`'s delivery posts while it is not.
     var isOnline: Bool { get }
     /// Counts stored events lost for good.
     func reportStoredEventsLost(_ events: Int)
@@ -259,8 +259,8 @@ final class EventBatchDeliverer {
         return false
     }
 
-    /// Whether the delivery running may post: online, or `flushAtClose()`'s. Going offline stops a delivery before its
-    /// next post, its retry's included, and leaves what it has not sent for a later one.
+    /// Whether the delivery running may post: online, or `flushAtClose(closed:)`'s. Going offline stops a delivery
+    /// before its next post, its retry's included, and leaves what it has not sent for a later one.
     private func mayPost(_ run: EventDeliveryRun) -> Bool {
         run.isClosing || owner?.isOnline == true
     }
