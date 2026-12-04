@@ -50,14 +50,17 @@ To include LaunchDarkly in a Swift package, simply add it to the dependencies se
 <!-- x-release-please-start-version -->
 ```swift
 dependencies: [
-    .package(url: "https://github.com/launchdarkly/ios-client-sdk.git", .upToNextMajor(from: "11.8.0"))
+    .package(url: "https://github.com/launchdarkly/ios-client-sdk.git", .upToNextMajor(from: "11.8.2"))
 ]
 ```
 <!-- x-release-please-end -->
 
 ### CocoaPods
 
-To use the [CocoaPods](https://cocoapods.org) dependency manager to integrate LaunchDarkly into your Xcode project, specify it in your `Podfile`:
+> [!IMPORTANT]
+> CocoaPods trunk stopped accepting new versions on December 2, 2026, so 11.8.1 is the last version available from trunk. Newer versions are released for Swift Package Manager and Carthage. To use one with CocoaPods, install it from its git tag.
+
+To use the [CocoaPods](https://cocoapods.org) dependency manager to integrate LaunchDarkly into your Xcode project, specify it in your `Podfile`. From trunk:
 
 ```ruby
 use_frameworks!
@@ -65,6 +68,17 @@ target 'YourTargetName' do
   pod 'LaunchDarkly', '~> 11.8'
 end
 ```
+
+From a git tag:
+
+<!-- x-release-please-start-version -->
+```ruby
+use_frameworks!
+target 'YourTargetName' do
+  pod 'LaunchDarkly', :git => 'https://github.com/launchdarkly/ios-client-sdk.git', :tag => '11.8.2'
+end
+```
+<!-- x-release-please-end -->
 
 ### Carthage
 
