@@ -61,6 +61,75 @@ final class LDContextCodableSpec: XCTestCase {
         XCTAssertFalse(written.contains("should be removed"))
     }
 
+    func testAttributeNamesThatLookLikeReferencesAreLiteral() throws {
+        let json = """
+                   {
+                       "kind":"user",
+                       "key":"k",
+                       "/a": "private",
+                       "/b/c": "private",
+                       "/~x": "private",
+                       "/d": "public",
+                       "b": {"c": "public"},
+                       "_meta":{
+                           "privateAttributes":["/~1a", "/~1b~1c", "/~1~0x"]
+                       }
+                   }
+                   """
+
+        let context = try JSONDecoder().decode(LDContext.self, from: Data(json.utf8))
+        let output = try JSONSerialization.jsonObject(with: JSONEncoder().encode(context)) as? [String: Any]
+
+        XCTAssertNil(output?["/a"])
+        XCTAssertNil(output?["/b/c"])
+        XCTAssertNil(output?["/~x"])
+        XCTAssertEqual(output?["/d"] as? String, "public")
+        XCTAssertEqual((output?["b"] as? [String: Any])?["c"] as? String, "public")
+        let meta = output?["_meta"] as? [String: Any]
+        XCTAssertEqual(Set(meta?["redactedAttributes"] as? [String] ?? []), ["/~1a", "/~1b~1c", "/~1~0x"])
+    }
+
+    func testAllAttributesPrivateRedactsAttributeNamesAsReferences() throws {
+        let json = """
+                   {
+                       "kind":"user",
+                       "key":"k",
+                       "/a": "private",
+                       "b": "private"
+                   }
+                   """
+
+        let context = try JSONDecoder().decode(LDContext.self, from: Data(json.utf8))
+        let encoder = JSONEncoder()
+        encoder.userInfo = [LDContext.UserInfoKeys.allAttributesPrivate: true]
+        let output = try JSONSerialization.jsonObject(with: encoder.encode(context)) as? [String: Any]
+
+        XCTAssertNil(output?["/a"])
+        XCTAssertNil(output?["b"])
+        let meta = output?["_meta"] as? [String: Any]
+        XCTAssertEqual(Set(meta?["redactedAttributes"] as? [String] ?? []), ["/~1a", "b"])
+    }
+
+    func testUnredactedEncodingKeepsAttributeNamesThatLookLikeReferences() throws {
+        let json = """
+                   {
+                       "kind":"user",
+                       "key":"k",
+                       "/a": "kept",
+                       "_meta":{
+                           "privateAttributes":["/~1a"]
+                       }
+                   }
+                   """
+
+        let context = try JSONDecoder().decode(LDContext.self, from: Data(json.utf8))
+        let encoder = JSONEncoder()
+        encoder.userInfo = [LDContext.UserInfoKeys.redactAttributes: false]
+        let output = try JSONSerialization.jsonObject(with: encoder.encode(context)) as? [String: Any]
+
+        XCTAssertEqual(output?["/a"] as? String, "kept")
+    }
+
     func testGlobalAttributeRetractionWorksCorrectly() throws {
         let json = Self.globalRetraction
 
