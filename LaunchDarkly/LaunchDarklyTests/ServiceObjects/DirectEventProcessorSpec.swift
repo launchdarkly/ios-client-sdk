@@ -691,7 +691,7 @@ class DirectEventProcessorSpec: QuickSpec {
 
                 expect(testContext.diagnosticCache.droppedEventCount).toEventually(equal(2), timeout: Constants.deliveryTimeout)
                 // The first run's own launch expiry can be the one to delete it, where it runs late, after the files
-                // were dated. This store then stops counting the batch at its own expiry, which follows.
+                // were dated. This store then stops counting the batch at its own expiry, which follows its listing.
                 expect(store.pendingEventCount).toEventually(equal(0), timeout: Constants.deliveryTimeout)
                 expect(testContext.serviceMock.publishEventDataCallCount) == 0
             }

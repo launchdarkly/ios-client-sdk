@@ -2325,6 +2325,21 @@ final class EventStoreSpec: QuickSpec {
                 expect(store.stage(EventStoreSpec.payload("new"))) == true
             }
 
+            it("stops counting at its own expiry an expired batch another store here discarded after it was counted") {
+                _ = store.stage(EventStoreSpec.payload("old-1"))
+                _ = store.stage(EventStoreSpec.payload("old-2"))
+                _ = store.closeBatch()
+                try EventStoreSpec.age(try EventStoreSpec.onlyBatchFile(in: store), byDays: 8)
+                let reader = EventStoreSpec.reader(sharing: store)
+                _ = reader.listPendingBatches()
+                expect(reader.pendingEventCount) == 2
+
+                expect(store.discardExpired()) == 2
+
+                expect(reader.discardExpired()) == 0
+                expect(reader.pendingEventCount) == 0
+            }
+
             it("discards an expired batch another version named without counting it") {
                 _ = store.stage(EventStoreSpec.payload("first"))
                 _ = store.stage(EventStoreSpec.payload("second"))
