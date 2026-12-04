@@ -42,8 +42,8 @@ public class LDClient {
 
     static var instances: [String: LDClient]?
     static let instancesQueue = DispatchQueue(label: "com.launchdarkly.LDClient.instancesQueue")
-    /// The `close()` calls still closing the clients they took from `instances`. Entered on `instancesQueue`, in the
-    /// same step that takes them, so that a `start()` checking it there cannot miss one.
+    /// The clients a `close()` took from `instances` whose event stores have not closed yet. Entered on
+    /// `instancesQueue`, in the same step that takes them, so that a `start()` checking it there cannot miss one.
     private static let closingClients = DispatchGroup()
 
     // If the SDK is provided a timeout value that exceeds this value, a warning will be logged.
@@ -251,26 +251,26 @@ public class LDClient {
     /**
      Stops the LDClient. Stopping the client means the LDClient goes offline and stops recording events. LDClient will no longer provide feature flag values, only returning default values.
 
-     While online, closing waits for the final delivery of the events already recorded, no longer than two seconds for each environment, the write of those events included where they persist. A delivery still running then goes on in the background.
+     Closing does not wait. The events already recorded are written, where they persist, and then delivered, where the client is online, in the background after it returns. Events still being delivered when the process ends are delivered on its next launch where they persist, and are lost where they do not. To find out whether they got out before going on, call `flushAndWait(timeout:)` or `flush(timeout:completion:)` first.
 
      There is almost no reason to stop the LDClient. Normally, set the LDClient offline to stop communication with the LaunchDarkly servers. Stop the LDClient to stop recording events. There is no need to stop the LDClient prior to suspending, moving to the background, or terminating the app. The SDK will respond to these events as the system requires and as configured in LDConfig.
     */
     public func close() {
-        // Closed outside `instancesQueue`: each close can wait on its final event commit and delivery, and every other call that
-        // reads `instances` would wait behind it. Only `start()` waits, so that a new client does not open the event
-        // store of one still committing.
+        // Closed outside `instancesQueue`, so that no other call that reads `instances` waits on a close. Only `start()`
+        // waits, until the closed clients' event stores have closed, so that a new client does not open one still
+        // committing.
         let clients = LDClient.instancesQueue.sync(flags: .barrier) { () -> [LDClient] in
             defer { LDClient.instances = nil }
-            LDClient.closingClients.enter()
-            return LDClient.instances.map { Array($0.values) } ?? []
+            let clients = LDClient.instances.map { Array($0.values) } ?? []
+            clients.forEach { _ in LDClient.closingClients.enter() }
+            return clients
         }
-        defer { LDClient.closingClients.leave() }
-        clients.forEach { $0.internalClose() }
+        clients.forEach { $0.internalClose(storeClosed: LDClient.closingClients.leave) }
     }
 
-    private func internalClose() {
+    private func internalClose(storeClosed: @escaping () -> Void) {
         os_log("%s stopping", log: config.logger, type: .debug, typeName(and: #function))
-        eventProcessor.flushAtClose()
+        eventProcessor.flushAtClose(closed: storeClosed)
         internalSetOnline(false)
         hasStarted = false
         os_log("%s stopped", log: config.logger, type: .debug, typeName(and: #function))
@@ -851,8 +851,9 @@ public class LDClient {
         }
     }
 
-    /// Marks a start in progress, once any close in progress has closed its clients. False where there are clients, or
-    /// another start has claimed them already.
+    /// Marks a start in progress, once the event stores of any clients a close took have closed, which takes no longer
+    /// than `DirectEventProcessor.flushAtCloseBudget`. False where there are clients, or another start has claimed them
+    /// already.
     private static func claimInstances() -> Bool {
         while true {
             closingClients.wait()

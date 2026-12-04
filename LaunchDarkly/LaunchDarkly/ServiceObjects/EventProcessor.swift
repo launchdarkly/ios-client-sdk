@@ -52,18 +52,21 @@ protocol EventProcessor {
     func flushReportingOutcome(completion: @escaping FlushOutcomeClosure)
 
     /// `flushReportingOutcome` for a caller about to lose the ability to send, `LDClient.flushAndWait`: it posts
-    /// whatever wait the backoff is in, as `flushAtClose()` does. After a refusal that wait is minutes to an hour, and
-    /// where nothing persists the events would not outlive it.
+    /// whatever wait the backoff is in, as `flushAtClose(closed:)` does. After a refusal that wait is minutes to an
+    /// hour, and where nothing persists the events would not outlive it.
     func flushBypassingBackoff(completion: @escaping FlushOutcomeClosure)
 
     /// The last delivery before the client closes: `flush`, except that it posts whatever wait the backoff is in, which
-    /// closing cuts short, and waits for it, the commit before it included, no longer than
-    /// `DirectEventProcessor.flushAtCloseBudget`. After a refusal that wait is minutes to an hour, and where nothing
-    /// persists the events would not outlive it.
+    /// closing cuts short. After a refusal that wait is minutes to an hour, and where nothing persists the events would
+    /// not outlive it.
+    ///
+    /// Returns at once. The commit and the store's close run in the background, then the delivery; `closed` is called
+    /// once the store has closed, or once `DirectEventProcessor.flushAtCloseBudget` has passed, whichever is first, so
+    /// that a client started in this one's place can open the same directory.
     ///
     /// Whether it posts is settled by whether the reporter is online when this is called, so the client going offline
-    /// as it closes, straight after, does not stop it. Offline it posts nothing, and does not wait.
-    func flushAtClose()
+    /// as it closes, straight after, does not stop it. Offline it posts nothing.
+    func flushAtClose(closed: @escaping () -> Void)
 
     /// Makes everything recorded so far outlive the process, without waiting for a delivery.
     ///

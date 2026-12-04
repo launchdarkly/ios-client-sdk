@@ -1,4 +1,4 @@
-// Generated using Sourcery 2.4.1 — https://github.com/krzysztofzablocki/Sourcery
+// Generated using Sourcery 2.3.0 — https://github.com/krzysztofzablocki/Sourcery
 // DO NOT EDIT
 
 import Foundation
@@ -195,8 +195,10 @@ final class EventProcessorMock: EventProcessor {
 
     var flushAtCloseCallCount = 0
     var flushAtCloseCallback: (() throws -> Void)?
-    func flushAtClose() {
+    var flushAtCloseReceivedClosed: (() -> Void)?
+    func flushAtClose(closed: @escaping () -> Void) {
         flushAtCloseCallCount += 1
+        flushAtCloseReceivedClosed = closed
         try! flushAtCloseCallback?()
     }
 

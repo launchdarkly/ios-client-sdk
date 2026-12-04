@@ -325,33 +325,31 @@ final class EventCommitter {
         }
     }
 
-    /// Commits everything recorded so far for `flushAtClose()`, then closes the store, waiting for both no later than
-    /// `deadline`, which is `budget` from when closing began.
+    /// Commits everything recorded so far for `flushAtClose(closed:)`, then closes the store, and calls `closed` once
+    /// both are done.
     ///
-    /// On `commitQueue` rather than the caller's thread, which for an application closing the client is usually the
-    /// main one. Each step of a commit can block for as long as the device takes: on `commitLock` behind a commit
-    /// stalled on the disk, on the store's I/O lock, and on the write itself. A commit that outlasts the deadline is left
-    /// to finish, and the delivery queued after it waits for it on the delivery queue, so the caller, which waits for
-    /// that delivery against the same deadline, is not held past it.
-    /// Where events are kept off the disk there is nothing to write or close: the final delivery encodes what it sends.
+    /// On `commitQueue`, never the caller's thread, which for an application closing the client is usually the main
+    /// one. Each step of a commit can block for as long as the device takes: on `commitLock` behind a commit stalled on
+    /// the disk, on the store's I/O lock, and on the write itself. A delivery queued meanwhile commits under the same
+    /// lock, so it waits for this one on the delivery queue. Where events are kept off the disk there is nothing to
+    /// write or close, and `closed` is called at once: the final delivery encodes what it sends.
     ///
     /// Closing the store is the client's last write: its log becomes a batch, and nothing is written after it, so
     /// nothing it recorded is left in a log that a client started in its place would not recover. That includes a
     /// store that gave up on persistence after a failed write, which still holds the log the write failed on.
-    func commitAndClose(by deadline: DispatchTime, budget: TimeInterval) {
+    func commitAndClose(then closed: @escaping () -> Void) {
         guard store.hasDirectory
-        else { return }
-        let committed = DispatchSemaphore(value: 0)
+        else {
+            closed()
+            return
+        }
         commitQueue.async {
             self.commitLock.withLock {
                 self.encodeAndCommitPending()
                 self.store.close()
                 self.reportVanished(self.store.takeVanishedLogEvents())
             }
-            committed.signal()
-        }
-        if committed.wait(timeout: deadline) == .timedOut {
-            os_log("%s gave up waiting for the final event commit after %dms; it continues in the background", log: logger, type: .info, typeName(and: #function), Int(budget * 1000))
+            closed()
         }
     }
 
