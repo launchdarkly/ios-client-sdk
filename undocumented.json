@@ -114,7 +114,7 @@
     },
     {
       "file": "/Users/runner/work/ios-client-sdk/ios-client-sdk/LaunchDarkly/LaunchDarkly/Models/ConnectionInformation.swift",
-      "line": 154,
+      "line": 160,
       "symbol": "ConnectionInformation.LastConnectionFailureReason",
       "symbol_kind": "source.lang.swift.decl.extension",
       "warning": "undocumented"

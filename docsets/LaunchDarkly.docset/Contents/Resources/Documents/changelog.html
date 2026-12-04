@@ -16,7 +16,7 @@
     <a title="CHANGELOG  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">LaunchDarkly 11.6.2 Docs</a> (93% documented)</p>
+        <p><a href="index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -332,6 +332,43 @@
 <ul>
 <li>bumping swift-tools-version:5.5 and macosx to be compatible with otel</li>
 <li>masOS &ldquo;10.13&rdquo; -&gt; &ldquo;12.00&rdquo;</li>
+</ul>
+<h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-8-1-11-8-2-11-8-2-a-2026-12-04' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.8.1...11.8.2">11.8.2</a> (2026-12-04)</h2>
+<h3 id='bug-fixes' class='heading'>Bug Fixes</h3>
+
+<ul>
+<li>Write context attributes whose names start with a slash (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/578">#578</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/f9112048aed3d4b494a98ff7e76a8ffd227d55bb">f911204</a>)</li>
+</ul>
+<h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-8-0-11-8-1-11-8-1-a-2026-11-23' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.8.0...11.8.1">11.8.1</a> (2026-11-23)</h2>
+<h3 id='bug-fixes' class='heading'>Bug Fixes</h3>
+
+<ul>
+<li>avoid Foundation&rsquo;s back-deployed Date comparison operators (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/575">#575</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/1e18137b45874544d62177bc0c3a5dd002755ea9">1e18137</a>)</li>
+<li>Record no variation and a WRONG_TYPE reason in events when a typed evaluation has the wrong type (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/554">#554</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/d76e12e7f8ec85135035c037386ac96f5d0ece87">d76e12e</a>)</li>
+<li>Start the primary environment first, then secondary environments by name (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/572">#572</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/30856c4db2efd14519bff3b4b2f1a496a42a4f29">30856c4</a>)</li>
+</ul>
+<h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-7-0-11-8-0-11-8-0-a-2026-11-05' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.7.0...11.8.0">11.8.0</a> (2026-11-05)</h2>
+<h3 id='features' class='heading'>Features</h3>
+
+<ul>
+<li>Expose enableCompression on ObjcLDConfig (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/543">#543</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/785f5b66c8023e7df5202fd9fa3e8c00f55d86d1">785f5b6</a>)</li>
+</ul>
+<h3 id='bug-fixes' class='heading'>Bug Fixes</h3>
+
+<ul>
+<li>Fix unit tests running in offline (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/540">#540</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/559cca771e5dc0563bce7fd1b4c3b68f58538a1c">559cca7</a>)</li>
+<li><strong>networking:</strong> Share one URLSession across environments (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/547">#547</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/0024e2893afbbe42fec3187eaa3169dffe2c43f0">0024e28</a>)</li>
+</ul>
+<h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-6-2-11-7-0-11-7-0-a-2026-09-30' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.6.2...11.7.0">11.7.0</a> (2026-09-30)</h2>
+<h3 id='features' class='heading'>Features</h3>
+
+<ul>
+<li>Retry data sources on terminal errors instead of stopping (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/533">#533</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/fd2f39750928677b0d54943cc756f16e5561a484">fd2f397</a>)</li>
+</ul>
+<h3 id='bug-fixes' class='heading'>Bug Fixes</h3>
+
+<ul>
+<li>Decouple event processor and data source lifecycles (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/531">#531</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/9b5183d3812934712e3376c3fb9de3fcefc1944c">9b5183d</a>)</li>
 </ul>
 <h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-6-1-11-6-2-11-6-2-a-2026-09-17' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.6.1...11.6.2">11.6.2</a> (2026-09-17)</h2>
 <h3 id='bug-fixes' class='heading'>Bug Fixes</h3>

@@ -16,7 +16,7 @@
     <a title="LaunchDarkly  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">LaunchDarkly 11.6.2 Docs</a> (93% documented)</p>
+        <p><a href="index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -392,25 +392,41 @@
 
 <!-- x-release-please-start-version -->
 <pre class="highlight swift"><code><span class="nv">dependencies</span><span class="p">:</span> <span class="p">[</span>
-    <span class="o">.</span><span class="nf">package</span><span class="p">(</span><span class="nv">url</span><span class="p">:</span> <span class="s">"https://github.com/launchdarkly/ios-client-sdk.git"</span><span class="p">,</span> <span class="o">.</span><span class="nf">upToNextMajor</span><span class="p">(</span><span class="nv">from</span><span class="p">:</span> <span class="s">"11.6.2"</span><span class="p">))</span>
+    <span class="o">.</span><span class="nf">package</span><span class="p">(</span><span class="nv">url</span><span class="p">:</span> <span class="s">"https://github.com/launchdarkly/ios-client-sdk.git"</span><span class="p">,</span> <span class="o">.</span><span class="nf">upToNextMajor</span><span class="p">(</span><span class="nv">from</span><span class="p">:</span> <span class="s">"11.8.2"</span><span class="p">))</span>
 <span class="p">]</span>
 </code></pre>
 
 <!-- x-release-please-end -->
 <h3 id='cocoapods' class='heading'>CocoaPods</h3>
 
-<p>To use the <a href="https://cocoapods.org">CocoaPods</a> dependency manager to integrate LaunchDarkly into your Xcode project, specify it in your <code>Podfile</code>:</p>
+<blockquote>
+<p>[!IMPORTANT]
+CocoaPods trunk stopped accepting new versions on December 2, 2026, so 11.8.1 is the last version available from trunk. Newer versions are released for Swift Package Manager and Carthage. To use one with CocoaPods, install it from its git tag.</p>
+</blockquote>
+
+<p>To use the <a href="https://cocoapods.org">CocoaPods</a> dependency manager to integrate LaunchDarkly into your Xcode project, specify it in your <code>Podfile</code>. From trunk:</p>
 <pre class="highlight ruby"><code><span class="n">use_frameworks!</span>
 <span class="n">target</span> <span class="s1">'YourTargetName'</span> <span class="k">do</span>
-  <span class="n">pod</span> <span class="s1">'LaunchDarkly'</span><span class="p">,</span> <span class="s1">'~&gt; 11.6'</span>
+  <span class="n">pod</span> <span class="s1">'LaunchDarkly'</span><span class="p">,</span> <span class="s1">'~&gt; 11.8'</span>
 <span class="k">end</span>
 </code></pre>
+
+<p>From a git tag:</p>
+
+<!-- x-release-please-start-version -->
+<pre class="highlight ruby"><code><span class="n">use_frameworks!</span>
+<span class="n">target</span> <span class="s1">'YourTargetName'</span> <span class="k">do</span>
+  <span class="n">pod</span> <span class="s1">'LaunchDarkly'</span><span class="p">,</span> <span class="ss">:git</span> <span class="o">=&gt;</span> <span class="s1">'https://github.com/launchdarkly/ios-client-sdk.git'</span><span class="p">,</span> <span class="ss">:tag</span> <span class="o">=&gt;</span> <span class="s1">'11.8.2'</span>
+<span class="k">end</span>
+</code></pre>
+
+<!-- x-release-please-end -->
 <h3 id='carthage' class='heading'>Carthage</h3>
 
 <p>To use the <a href="https://github.com/Carthage/Carthage">Carthage</a> dependency manager to integrate LaunchDarkly into your Xcode project, specify it in your <code>Cartfile</code>:</p>
 
 <p>To integrate LaunchDarkly into your Xcode project using Carthage, specify it in your <code>Cartfile</code>:</p>
-<pre class="highlight plaintext"><code>github "launchdarkly/ios-client-sdk" ~&gt; 11.6
+<pre class="highlight plaintext"><code>github "launchdarkly/ios-client-sdk" ~&gt; 11.8
 </code></pre>
 <h3 id='manual-installation' class='heading'>Manual installation</h3>
 
