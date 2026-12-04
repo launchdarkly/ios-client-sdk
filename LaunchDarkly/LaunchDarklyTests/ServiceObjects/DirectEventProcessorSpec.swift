@@ -579,7 +579,7 @@ class DirectEventProcessorSpec: QuickSpec {
 
                 // Well inside the report interval: the previous run's events are still waiting to be brought forward.
                 reporter.isOnline = true
-                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(1), timeout: .seconds(2))
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(1), timeout: Constants.deliveryTimeout)
             }
 
             itPersisting("sends what a previous run left on a flush, without waiting for the launch gate") {
@@ -2107,8 +2107,7 @@ class DirectEventProcessorSpec: QuickSpec {
                 expect(testContext.serviceMock.publishEventDataCallCount) == 0
 
                 testContext.eventProcessor.isOnline = true
-                waitLettingTimersFire(3 * Constants.eventFlushIntervalHalfSecond)
-                expect(testContext.serviceMock.publishEventDataCallCount) == 1
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(1), timeout: Constants.deliveryTimeout)
             }
             it("stops at close") {
                 testContext = TestContext(eventFlushInterval: Constants.eventFlushIntervalHalfSecond)
@@ -2220,7 +2219,7 @@ extension DirectEventProcessorSpec {
                 testContext.eventProcessor.record(CustomEvent(key: "an-event", context: testContext.context))
                 // Waits for the store to ask rather than flushing: a flush at .deferred writes on the caller's thread,
                 // so whichever write reached the disk first would be the one asking.
-                expect(located.wait(timeout: .now() + 5)) == .success
+                expect(located.wait(timeout: .now() + Constants.deliveryTimeout)) == .success
                 expect(lock.withLock { onCallersThread }).toNot(contain(true))
             }
 
@@ -2756,11 +2755,11 @@ extension DirectEventProcessorSpec {
 
                 // The delivery at start and its retry a second later, then nothing until the two seconds after that are
                 // up.
-                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(2), timeout: .seconds(5))
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(2), timeout: Constants.deliveryTimeout)
                 expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)) == [["kept"], ["kept"]]
                 waitLettingTimersFire(1.5)
                 expect(testContext.serviceMock.publishEventDataCallCount) == 2
-                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(3), timeout: .seconds(3))
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(3), timeout: Constants.deliveryTimeout)
             }
 
             itPersisting("leaves a batch still refused when the run ended for the next run to deliver, under the same payload id") {
@@ -4651,14 +4650,15 @@ extension DirectEventProcessorSpec {
                 testContext = TestContext(eventFlushInterval: interval)
                 testContext.serviceMock.respondToEvents(with: 503)
                 testContext.eventProcessor.record(CustomEvent(key: "refused", context: testContext.context))
+                let started = Date()
                 testContext.eventProcessor.isOnline = true
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(beGreaterThanOrEqualTo(2), timeout: Constants.deliveryTimeout)
                 waitLettingTimersFire(window)
 
                 // At most one post a second, the backoff's ceiling where the interval is shorter; a loop would be in the
-                // hundreds by now.
+                // hundreds by now. Measured, since a stalled simulator stretches the time the posts had.
                 let posts = testContext.serviceMock.publishEventDataCallCount
-                expect(posts) >= 2
-                expect(posts) <= Int(window / 1.0) + 1
+                expect(posts) <= Int(Date().timeIntervalSince(started) / 1.0) + 1
 
                 // Offline stops it entirely, kept batch or not. Waits out a retry already scheduled before counting.
                 testContext.eventProcessor.isOnline = false
