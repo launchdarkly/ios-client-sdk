@@ -6,6 +6,13 @@ All notable changes to the LaunchDarkly iOS SDK will be documented in this file.
 * bumping swift-tools-version:5.5 and macosx to be compatible with otel
 - masOS "10.13" -> "12.00"
 
+## [11.8.2](https://github.com/launchdarkly/ios-client-sdk/compare/11.8.1...11.8.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* Write context attributes whose names start with a slash ([#578](https://github.com/launchdarkly/ios-client-sdk/issues/578)) ([f911204](https://github.com/launchdarkly/ios-client-sdk/commit/f9112048aed3d4b494a98ff7e76a8ffd227d55bb))
+
 ## [11.8.1](https://github.com/launchdarkly/ios-client-sdk/compare/11.8.0...11.8.1) (2026-11-23)
 
 
