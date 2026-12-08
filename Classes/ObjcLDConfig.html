@@ -17,7 +17,7 @@
     <a title="ObjcLDConfig Class Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="../index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
+        <p><a href="../index.html">LaunchDarkly 11.9.0 Docs</a> (94% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="../img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="../search.json">
@@ -250,6 +250,12 @@
                 <a href="../Enums/ContextBuilderError.html">ContextBuilderError</a>
               </li>
               <li class="nav-group-task">
+                <a href="../Enums/EventPersistence.html">EventPersistence</a>
+              </li>
+              <li class="nav-group-task">
+                <a href="../Enums/FlushResult.html">FlushResult</a>
+              </li>
+              <li class="nav-group-task">
                 <a href="../Enums/IdentifyCacheUsage.html">IdentifyCacheUsage</a>
               </li>
               <li class="nav-group-task">
@@ -466,7 +472,9 @@
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>The maximum number of analytics events the LDClient can store. When the LDClient event store reaches the eventCapacity, the SDK discards events until it successfully reports them to LaunchDarkly. (Default: 100)</p>
+                        <p>The maximum number of analytics events the LDClient can store. When the LDClient event store reaches the eventCapacity, the SDK discards events until it successfully reports them to LaunchDarkly. The same number bounds how many distinct contexts flag evaluations are summarized for between two reports; evaluations for contexts beyond it are not counted until the next report. (Default: 2000)</p>
+
+<p>A capacity below one is treated as one; to stop sending events altogether, set <code><a href="../Classes/ObjcLDConfig.html#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)sendEvents">sendEvents</a></code> to false instead.</p>
 
                       </div>
                       <div class="declaration">
@@ -475,6 +483,147 @@
                           <p class="aside-title">Swift</p>
                           <pre class="highlight swift"><code><span class="kd">@objc</span>
 <span class="kd">public</span> <span class="k">var</span> <span class="nv">eventCapacity</span><span class="p">:</span> <span class="kt">Int</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventPersistence"></a>
+                    <a name="//apple_ref/swift/Property/eventPersistence" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventPersistence">eventPersistence</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>How far the SDK goes to make a recorded event outlive the process that recorded it.</p>
+
+<p>Without this, an event lives in memory until it is delivered, and a process that dies before the next flush
+takes everything recorded since the last one, including the crash an application was reporting when it died.
+<code>.immediate</code> additionally puts the write on the thread that called <code>track</code> or <code>identify</code>, so there is no window
+in which the event exists only in memory. (Default: <code>.disabled</code>)</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. Both levels other than <code>.disabled</code> are not stable, and not subject to any backwards
+compatibility guarantees or semantic versioning.
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="k">var</span> <span class="nv">eventPersistence</span><span class="p">:</span> <span class="kt"><a href="../Enums/EventPersistence.html">EventPersistence</a></span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventCapacityBytes"></a>
+                    <a name="//apple_ref/swift/Property/eventCapacityBytes" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventCapacityBytes">eventCapacityBytes</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>The maximum number of bytes of events the SDK keeps for each environment, on disk and in memory together, whatever <code><a href="../Classes/ObjcLDConfig.html#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventPersistence">eventPersistence</a></code> is: like <code><a href="../Classes/ObjcLDConfig.html#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventCapacity">eventCapacity</a></code>, each environment in <code>secondaryMobileKeys</code> has it in full. When an environment reaches it, the SDK discards new events until it reports the stored ones; a fifth of it is kept for the summaries of flag evaluations. A positive value below 2.5 MiB is raised to 2.5 MiB, which holds one batch of the largest size. (Default: 20 MiB)</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. This property is not stable, and not subject to any backwards compatibility guarantees
+or semantic versioning.
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="k">var</span> <span class="nv">eventCapacityBytes</span><span class="p">:</span> <span class="kt">Int</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventMaxAge"></a>
+                    <a name="//apple_ref/swift/Property/eventMaxAge" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventMaxAge">eventMaxAge</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>How long the SDK keeps persisted events it has not yet reported before discarding them, which also removes what it stored for a mobile key the application stopped using. No effect where <code><a href="../Classes/ObjcLDConfig.html#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventPersistence">eventPersistence</a></code> is <code>.disabled</code>. (Default: 24 hours)</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. This property is not stable, and not subject to any backwards compatibility guarantees
+or semantic versioning.
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="k">var</span> <span class="nv">eventMaxAge</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventDeliveryDelay"></a>
+                    <a name="//apple_ref/swift/Property/eventDeliveryDelay" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDConfig(py)eventDeliveryDelay">eventDeliveryDelay</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>How long after the client first goes online the SDK holds back the traffic it starts on its own: the diagnostic init payload, the events a previous run left, and the periodic delivery of this run&rsquo;s events. A flush the application asks for is never held. Kept between 0 and 60 seconds. (Default: 2 seconds)</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. This property is not stable, and not subject to any backwards compatibility guarantees
+or semantic versioning.
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="k">var</span> <span class="nv">eventDeliveryDelay</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>

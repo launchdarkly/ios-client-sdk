@@ -17,7 +17,7 @@
     <a title="Other Enumerations  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
+        <p><a href="index.html">LaunchDarkly 11.9.0 Docs</a> (94% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -248,6 +248,12 @@
                 <a href="Enums/ContextBuilderError.html">ContextBuilderError</a>
               </li>
               <li class="nav-group-task">
+                <a href="Enums/EventPersistence.html">EventPersistence</a>
+              </li>
+              <li class="nav-group-task">
+                <a href="Enums/FlushResult.html">FlushResult</a>
+              </li>
+              <li class="nav-group-task">
                 <a href="Enums/IdentifyCacheUsage.html">IdentifyCacheUsage</a>
               </li>
               <li class="nav-group-task">
@@ -329,6 +335,41 @@
           <section class="section task-group-section">
             <div class="task-group">
               <ul>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@E@LDFlushResult"></a>
+                    <a name="//apple_ref/swift/Enum/FlushResult" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@E@LDFlushResult">FlushResult</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>How a flush through <code><a href="Classes/LDClient.html#/s:12LaunchDarkly8LDClientC5flush7timeout10completionySd_yAA11FlushResultOctF">LDClient.flush(timeout:completion:)</a></code> went.</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. This type is not stable, and not subject to any backwards compatibility guarantees or semantic
+versioning.
+
+</div>
+
+                        <a href="Enums/FlushResult.html" class="slightly-smaller">See more</a>
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span><span class="p">(</span><span class="kt">LDFlushResult</span><span class="p">)</span>
+<span class="kd">public</span> <span class="kd">enum</span> <span class="kt">FlushResult</span> <span class="p">:</span> <span class="kt">Int</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
                 <li class="item">
                   <div>
                     <code>
@@ -473,6 +514,46 @@ until fresh values have been retrieved from the LaunchDarkly APIs.</p>
                         <div class="language">
                           <p class="aside-title">Swift</p>
                           <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">enum</span> <span class="kt">IdentifyCacheUsage</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@E@LDEventPersistence"></a>
+                    <a name="//apple_ref/swift/Enum/EventPersistence" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@E@LDEventPersistence">EventPersistence</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>How far the SDK goes to make a recorded event outlive the process that recorded it.</p>
+
+<p>An event lives in memory until it is delivered, so a process that dies before the next flush takes everything
+recorded since the last one — including the crash an application was reporting when it died. Writing events to
+disk is what closes that gap: they are delivered on a later launch instead of being lost.</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    Experimental. <code>.deferred</code> and <code>.immediate</code> are not stable in this major version, and not subject to any
+backwards compatibility guarantees or semantic versioning: their behavior, their cost on the calling thread, and
+what they leave on disk may change in a minor release.
+
+</div>
+
+                        <a href="Enums/EventPersistence.html" class="slightly-smaller">See more</a>
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span><span class="p">(</span><span class="kt">LDEventPersistence</span><span class="p">)</span>
+<span class="kd">public</span> <span class="kd">enum</span> <span class="kt">EventPersistence</span> <span class="p">:</span> <span class="kt">Int</span></code></pre>
 
                         </div>
                       </div>

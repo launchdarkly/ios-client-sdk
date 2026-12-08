@@ -16,7 +16,7 @@
     <a title="CHANGELOG  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
+        <p><a href="index.html">LaunchDarkly 11.9.0 Docs</a> (94% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -249,6 +249,12 @@
                 <a href="Enums/ContextBuilderError.html">ContextBuilderError</a>
               </li>
               <li class="nav-group-task">
+                <a href="Enums/EventPersistence.html">EventPersistence</a>
+              </li>
+              <li class="nav-group-task">
+                <a href="Enums/FlushResult.html">FlushResult</a>
+              </li>
+              <li class="nav-group-task">
                 <a href="Enums/IdentifyCacheUsage.html">IdentifyCacheUsage</a>
               </li>
               <li class="nav-group-task">
@@ -332,6 +338,19 @@
 <ul>
 <li>bumping swift-tools-version:5.5 and macosx to be compatible with otel</li>
 <li>masOS &ldquo;10.13&rdquo; -&gt; &ldquo;12.00&rdquo;</li>
+</ul>
+<h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-8-2-11-9-0-11-9-0-a-2026-12-04' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.8.2...11.9.0">11.9.0</a> (2026-12-04)</h2>
+<h3 id='features' class='heading'>Features</h3>
+
+<ul>
+<li><strong>events:</strong> add flushAndWait on Apple (tier 2) (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/536">#536</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/28b6850edbafbc33583346a8f51b6ea0a897938f">28b6850</a>)</li>
+<li><strong>events:</strong> persist events to disk so they survive the process (tier 3) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/cc7da7867ac3b1e22c3436c258a48a438fe3bc87">cc7da78</a>)</li>
+<li><strong>events:</strong> raise the default <code>eventCapacity</code> from 100 to 2000, so the in-memory event buffer can hold 20 times as many events as before, also with persistence disabled (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/cc7da7867ac3b1e22c3436c258a48a438fe3bc87">cc7da78</a>)</li>
+</ul>
+<h3 id='performance-improvements' class='heading'>Performance Improvements</h3>
+
+<ul>
+<li><strong>events:</strong> encode events with a hand-written JSON writer (tier 1) (<a href="https://github.com/launchdarkly/ios-client-sdk/issues/530">#530</a>) (<a href="https://github.com/launchdarkly/ios-client-sdk/commit/7379a48f61b3f0423a449dbc1ff742dd3f2446ef">7379a48</a>)</li>
 </ul>
 <h2 id='a-href-https-github-com-launchdarkly-ios-client-sdk-compare-11-8-1-11-8-2-11-8-2-a-2026-12-04' class='heading'><a href="https://github.com/launchdarkly/ios-client-sdk/compare/11.8.1...11.8.2">11.8.2</a> (2026-12-04)</h2>
 <h3 id='bug-fixes' class='heading'>Bug Fixes</h3>

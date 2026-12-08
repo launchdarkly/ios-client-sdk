@@ -128,7 +128,7 @@
     },
     {
       "file": "/Users/runner/work/ios-client-sdk/ios-client-sdk/LaunchDarkly/LaunchDarkly/Models/LDConfig.swift",
-      "line": 66,
+      "line": 106,
       "symbol": "ApplicationInfo.init()",
       "symbol_kind": "source.lang.swift.decl.function.method.instance",
       "warning": "undocumented"
@@ -142,7 +142,7 @@
     },
     {
       "file": "/Users/runner/work/ios-client-sdk/ios-client-sdk/LaunchDarkly/LaunchDarkly/ObjectiveC/ObjcLDConfig.swift",
-      "line": 55,
+      "line": 98,
       "symbol": "ObjcLDConfig.sendEvents",
       "symbol_kind": "source.lang.swift.decl.var.instance",
       "warning": "undocumented"

@@ -17,7 +17,7 @@
     <a title="ObjcLDClient Class Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="../index.html">LaunchDarkly 11.8.2 Docs</a> (93% documented)</p>
+        <p><a href="../index.html">LaunchDarkly 11.9.0 Docs</a> (94% documented)</p>
         <p class="header-right"><a href="https://github.com/launchdarkly/ios-client-sdk"><img src="../img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="../search.json">
@@ -250,6 +250,12 @@
                 <a href="../Enums/ContextBuilderError.html">ContextBuilderError</a>
               </li>
               <li class="nav-group-task">
+                <a href="../Enums/EventPersistence.html">EventPersistence</a>
+              </li>
+              <li class="nav-group-task">
+                <a href="../Enums/FlushResult.html">FlushResult</a>
+              </li>
+              <li class="nav-group-task">
                 <a href="../Enums/IdentifyCacheUsage.html">IdentifyCacheUsage</a>
               </li>
               <li class="nav-group-task">
@@ -438,8 +444,14 @@
 
 <p>When online, the SDK communicates with LaunchDarkly servers for feature flag values and event reporting.
 When offline, the SDK does not attempt to communicate with LaunchDarkly servers. Client apps can request feature flag values and set/change feature flag observers while offline. The SDK will collect events while offline.
+If a delivery of events failed, going online again:</p>
+
+<ul>
+<li>ends the wait after an ordinary failure, such as no network or a 5xx response without <code>Retry-After</code>, and delivers the events right away.</li>
+<li><p>keeps a wait the service set, either a <code>Retry-After</code> or the longer backoff after a refusal such as a 401 or 403, which can last up to an hour. This holds even when a captive portal or proxy sent the response rather than LaunchDarkly. Where <code>eventPersistence</code> is <code>.disabled</code>, events held during this wait are lost if the process ends.
 The SDK protects itself from multiple rapid calls to <code>setOnline:YES</code> by enforcing an increasing delay (called <em>throttling</em>) each time <code>setOnline:YES</code> is called within a short time. The first time, the call proceeds normally. For each subsequent call the delay is enforced, and if waiting, increased to a maximum delay. When the delay has elapsed, the <code>setOnline:YES</code> will proceed, assuming that the client app has not called <code>setOnline:NO</code> during the delay. Therefore a call to <code>setOnline:YES</code> may not immediately result in the LDClient going online. Client app developers should consider this situation abnormal, and take steps to prevent the client app from making multiple rapid <code>setOnline:YES</code> calls. Calls to <code>setOnline:NO</code> are not throttled. After the delay, the SDK resets and the client app can make a susequent call to <code>setOnline:YES</code> without being throttled.
-Use <code><a href="../Classes/ObjcLDClient.html#/c:@M@LaunchDarkly@objc(cs)LDClient(py)isOnline">isOnline</a></code> to get the online/offline state.</p>
+Use <code><a href="../Classes/ObjcLDClient.html#/c:@M@LaunchDarkly@objc(cs)LDClient(py)isOnline">isOnline</a></code> to get the online/offline state.</p></li>
+</ul>
 
                       </div>
                       <div class="declaration">
@@ -491,6 +503,13 @@ Use <code><a href="../Classes/ObjcLDClient.html#/c:@M@LaunchDarkly@objc(cs)LDCli
 <p>When online, the SDK communicates with LaunchDarkly servers for feature flag values and event reporting.</p>
 
 <p>When offline, the SDK does not attempt to communicate with LaunchDarkly servers. Client apps can request feature flag values and set/change feature flag observers while offline. The SDK will collect events while offline.</p>
+
+<p>If a delivery of events failed, going online again:</p>
+
+<ul>
+<li>ends the wait after an ordinary failure, such as no network or a 5xx response without <code>Retry-After</code>, and delivers the events right away.</li>
+<li>keeps a wait the service set, either a <code>Retry-After</code> or the longer backoff after a refusal such as a 401 or 403, which can last up to an hour. This holds even when a captive portal or proxy sent the response rather than LaunchDarkly. Where <code>eventPersistence</code> is <code>.disabled</code>, events held during this wait are lost if the process ends.</li>
+</ul>
 
 <p>The SDK protects itself from multiple rapid calls to <code>setOnline:YES</code> by enforcing an increasing delay (called <em>throttling</em>) each time <code>setOnline:YES</code> is called within a short time. The first time, the call proceeds normally. For each subsequent call the delay is enforced, and if waiting, increased to a maximum delay. When the delay has elapsed, the <code>setOnline:YES</code> will proceed, assuming that the client app has not called <code>setOnline:NO</code> during the delay. Therefore a call to <code>setOnline:YES</code> may not immediately result in the LDClient going online. Client app developers should consider this situation abnormal, and take steps to prevent the client app from making multiple rapid <code>setOnline:YES</code> calls. Calls to <code>setOnline:NO</code> are not throttled. Note that calls to <code>start(config: context: completion:)</code>, and setting the <code>config</code> or <code>context</code> can also call <code>setOnline:YES</code> under certain conditions. After the delay, the SDK resets and the client app can make a susequent call to <code>setOnline:YES</code> without being throttled.</p>
 
@@ -2173,6 +2192,9 @@ Use <code><a href="../Classes/ObjcLDClient.html#/c:@M@LaunchDarkly@objc(cs)LDCli
 on an interval defined by <code><a href="../Structs/LDConfig.html#/s:12LaunchDarkly8LDConfigV18eventFlushIntervalSdvp">LDConfig.eventFlushInterval</a></code>. Note that this function does not block until events are
 sent, it only triggers a background task to send events immediately.</p>
 
+<p>Because it does not wait, it cannot report how the delivery went. Use <code>flushWithTimeout:completion:</code> where that
+matters but blocking does not suit, or <code>flushAndWait</code> where blocking is acceptable.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
@@ -2182,6 +2204,164 @@ sent, it only triggers a background task to send events immediately.</p>
 <span class="kd">public</span> <span class="kd">func</span> <span class="nf">flush</span><span class="p">()</span></code></pre>
 
                         </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDClient(im)flushWithTimeout:completion:"></a>
+                    <a name="//apple_ref/swift/Method/flush(timeout:completion:)" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDClient(im)flushWithTimeout:completion:">flush(timeout:<wbr>completion:<wbr>)</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Sends any currently queued events to LaunchDarkly and reports how the delivery went, within <code>timeout</code> seconds.</p>
+
+<p>Like <code>flushAndWait</code>, but without blocking: the completion runs once every environment has answered, or once the
+timeout expires, whichever comes first. The timeout bounds the wait, not the delivery: an in-flight request is
+left to finish.</p>
+
+<p>Unlike <code>flushAndWait</code>, it does not post while delivery is backing off after a failure. It sits out a wait of a
+second or so, and reports <code>LDFlushResultFailed</code> without posting through a longer one, such as the minutes that
+follow a refusal.</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    <p>Experimental. This method is not stable, and not subject to any backwards compatibility guarantees or
+semantic versioning.</p>
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="kd">func</span> <span class="nf">flush</span><span class="p">(</span><span class="nv">timeout</span><span class="p">:</span> <span class="kt">TimeInterval</span><span class="p">,</span> <span class="nv">completion</span><span class="p">:</span> <span class="kd">@escaping</span> <span class="p">(</span><span class="kt"><a href="../Enums/FlushResult.html">FlushResult</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)</span></code></pre>
+
+                        </div>
+                      </div>
+                      <div>
+                        <h4>Parameters</h4>
+                        <table class="graybox">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>timeout</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>How long to wait for the answer, in seconds, up to 30. Zero or less gives the deliveries no
+time, so it reports <code>LDFlushResultTimeout</code> unless the client is offline or closed.</p>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>completion</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>Given how the flush went; see <code>LDFlushResult</code>. Runs once, on a background queue that is
+not the caller&rsquo;s thread.</p>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/c:@M@LaunchDarkly@objc(cs)LDClient(im)flushAndWaitWithTimeout:"></a>
+                    <a name="//apple_ref/swift/Method/flushAndWait(timeout:)" class="dashAnchor"></a>
+                    <a class="token" href="#/c:@M@LaunchDarkly@objc(cs)LDClient(im)flushAndWaitWithTimeout:">flushAndWait(timeout:<wbr>)</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Sends any currently queued events to LaunchDarkly and waits up to <code>timeout</code> seconds for the result.</p>
+
+<p>The timeout bounds the wait, not the delivery: an in-flight request is left to finish. Multiple environments
+deliver at the same time and share the one budget, so the call takes no longer for several of them than for one.</p>
+
+<p>A delivery that definitively failed is reported as a failure. Some other LaunchDarkly SDKs report that as a
+success, on the grounds that the attempt is over, so an expectation carried from another platform may not hold
+here.</p>
+
+<p>This blocks the thread it is called on until the answer is in or the budget runs out, so where the answer is
+not needed, <code>flush</code> queues the same delivery and returns at once.</p>
+
+<p>This is not a crash-time mechanism. It is safe to call from the main thread, but keep the budget well below
+15 seconds there.</p>
+
+<p>It posts even while delivery is backing off after a failure, as closing the client does, since it is for a moment
+after which the SDK may not get to send. After a refusal such as a 401 or 403 the SDK waits about eight and a half
+minutes before posting again, doubling up to an hour, and a call that sat that out would make no attempt at all.
+A post that fails then leaves the wait as it was, so <code>flush</code> and the periodic delivery go on waiting out the same
+one rather than a longer one. That also means nothing slows these posts down: a call made routinely, rather than
+just before the process is suspended or ends, posts once per call for as long as LaunchDarkly keeps refusing.
+Keep it for those last moments; the SDK already flushes on every move to the      background.</p>
+<div class="aside aside-warning">
+    <p class="aside-title">Warning</p>
+    <p>Experimental. This method is not stable, and not subject to any backwards compatibility guarantees or
+semantic versioning.</p>
+
+</div>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">@objc</span>
+<span class="kd">public</span> <span class="kd">func</span> <span class="nf">flushAndWait</span><span class="p">(</span><span class="nv">timeout</span><span class="p">:</span> <span class="kt">TimeInterval</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span></code></pre>
+
+                        </div>
+                      </div>
+                      <div>
+                        <h4>Parameters</h4>
+                        <table class="graybox">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>timeout</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>How long to wait, in seconds, up to 30. Zero or less does not wait, and so reports <code>NO</code>.</p>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div>
+                        <h4>Return Value</h4>
+                        <p><code>YES</code> if LaunchDarkly accepted the events, or there were none to send. <code>NO</code> if the timeout expired
+first, the client is offline or closed, or the events did not get out. Events the service refused or that
+failed to post are kept, and posted again once the backoff allows, or by the next call to this method. Events
+that could not be serialized, or whose payload LaunchDarkly refused twice in a row, are lost, and calling this
+again does not resend them. A <code>NO</code> because the timeout expired does not mean the events were
+not sent: the delivery is left running, and may still arrive.</p>
                       </div>
                     </section>
                   </div>
