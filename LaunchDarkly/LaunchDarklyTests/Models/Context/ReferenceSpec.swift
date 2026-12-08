@@ -22,6 +22,23 @@ final class ReferenceSpec: XCTestCase {
             XCTAssertEqual(lhs == rhs, expected)
         }
     }
+    func testLiteralRawPath() {
+        let tests: [(String, String)] = [
+            ("name", "name"),
+            ("~name", "~name"),
+            ("a/b", "a/b"),
+            ("/name", "/~1name"),
+            ("/b/c", "/~1b~1c"),
+            ("/~x", "/~1~0x")
+        ]
+
+        for (literal, raw) in tests {
+            let reference = Reference(literal: literal)
+            XCTAssertEqual(reference.raw(), raw)
+            XCTAssertEqual(Reference(raw), reference)
+        }
+    }
+
     func testFailsWithCorrectError() {
         let tests: [(String, ReferenceError)] = [
             ("", .empty),
@@ -85,6 +102,28 @@ final class ReferenceSpec: XCTestCase {
 
             XCTAssertEqual(expectedLength, reference.depth())
             XCTAssertEqual(expectedName, reference.component(index))
+        }
+    }
+
+    /// The raw form is what `redactedAttributes` reports and what private attributes are stored as, so it has to parse
+    /// back to the same name. These are the forms java-core's `AttributeRef.fromLiteral` produces.
+    func testLiteralRawFormsParseBackToTheSameName() {
+        let tests: [(String, String)] = [
+            ("name", "name"),
+            ("name/with/slashes", "name/with/slashes"),
+            ("name~with~tildes", "name~with~tildes"),
+            ("/name", "/~1name"),
+            ("/a~b/c", "/~1a~0b~1c")
+        ]
+
+        for (name, expectedRaw) in tests {
+            let literal = Reference(literal: name)
+            XCTAssertEqual(literal.raw(), expectedRaw, name)
+            XCTAssertEqual(literal.component(0), name, name)
+
+            let reparsed = Reference(literal.raw())
+            XCTAssertEqual(reparsed.depth(), 1, name)
+            XCTAssertEqual(reparsed.component(0), name, name)
         }
     }
 
