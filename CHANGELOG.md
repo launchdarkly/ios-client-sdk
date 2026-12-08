@@ -6,6 +6,20 @@ All notable changes to the LaunchDarkly iOS SDK will be documented in this file.
 * bumping swift-tools-version:5.5 and macosx to be compatible with otel
 - masOS "10.13" -> "12.00"
 
+## [11.9.0](https://github.com/launchdarkly/ios-client-sdk/compare/11.8.2...11.9.0) (2026-12-04)
+
+
+### Features
+
+* **events:** add flushAndWait on Apple (tier 2) ([#536](https://github.com/launchdarkly/ios-client-sdk/issues/536)) ([28b6850](https://github.com/launchdarkly/ios-client-sdk/commit/28b6850edbafbc33583346a8f51b6ea0a897938f))
+* **events:** persist events to disk so they survive the process (tier 3) ([cc7da78](https://github.com/launchdarkly/ios-client-sdk/commit/cc7da7867ac3b1e22c3436c258a48a438fe3bc87))
+* **events:** raise the default `eventCapacity` from 100 to 2000, so the in-memory event buffer can hold 20 times as many events as before, also with persistence disabled ([cc7da78](https://github.com/launchdarkly/ios-client-sdk/commit/cc7da7867ac3b1e22c3436c258a48a438fe3bc87))
+
+
+### Performance Improvements
+
+* **events:** encode events with a hand-written JSON writer (tier 1) ([#530](https://github.com/launchdarkly/ios-client-sdk/issues/530)) ([7379a48](https://github.com/launchdarkly/ios-client-sdk/commit/7379a48f61b3f0423a449dbc1ff742dd3f2446ef))
+
 ## [11.8.2](https://github.com/launchdarkly/ios-client-sdk/compare/11.8.1...11.8.2) (2026-12-04)
 
 
