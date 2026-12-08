@@ -185,8 +185,12 @@ public struct Reference: Codable {
         }
 
         self.init()
-        let str = value.replacingOccurrences(of: "~", with: "~0").replacingOccurrences(of: "/", with: "~1")
-        self.rawPath = str
+        // A string without a leading '/' is already a literal name; with one, it must be escaped into a path.
+        if value.hasPrefix("/") {
+            self.rawPath = "/" + value.replacingOccurrences(of: "~", with: "~0").replacingOccurrences(of: "/", with: "~1")
+        } else {
+            self.rawPath = value
+        }
         self.components = [value]
         self.error = nil
     }
