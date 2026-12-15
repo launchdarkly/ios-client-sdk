@@ -5,11 +5,11 @@ LaunchDarkly SDK for iOS
 [![SwiftPM compatible](https://img.shields.io/badge/SwiftPM-compatible-4BC51D.svg?style=flat)](https://swift.org/package-manager/)
 [![CocoaPods compatible](https://img.shields.io/cocoapods/v/LaunchDarkly.svg)](https://cocoapods.org/pods/LaunchDarkly)
 [![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
-[![Platform](https://img.shields.io/cocoapods/p/LaunchDarkly.svg?style=flat)](https://docs.launchdarkly.com/sdk/client-side/ios)
+[![Platform](https://img.shields.io/cocoapods/p/LaunchDarkly.svg?style=flat)](https://launchdarkly.com/docs/sdk/client-side/ios?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme)
 
 LaunchDarkly overview
 -------------------------
-[LaunchDarkly](https://www.launchdarkly.com) is a feature management platform that serves trillions of feature flags daily to help teams build better software, faster. [Get started](https://docs.launchdarkly.com/home/getting-started) using LaunchDarkly today!
+[LaunchDarkly](https://launchdarkly.com/?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme) is a feature management platform that serves trillions of feature flags daily to help teams build better software, faster. [Get started](https://launchdarkly.com/docs/home/getting-started?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme) using LaunchDarkly today!
 
 [![Twitter Follow](https://img.shields.io/twitter/follow/launchdarkly.svg?style=social&label=Follow&maxAge=2592000)](https://twitter.com/intent/follow?screen_name=launchdarkly)
 
@@ -37,7 +37,7 @@ And supports the following device platforms:
 Installation
 -----------
 
-LaunchDarkly supports multiple methods for installing the library in a project. Once installed, head over to the [SDK documentation](https://docs.launchdarkly.com/sdk/client-side/ios#getting-started) for complete instructions on getting started with using the SDK.
+LaunchDarkly supports multiple methods for installing the library in a project. Once installed, head over to the [SDK documentation](https://launchdarkly.com/docs/sdk/client-side/ios?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme#getting-started) for complete instructions on getting started with using the SDK.
 
 ### Swift Package Manager
 
@@ -105,7 +105,7 @@ If you prefer not to use the aforementioned dependency managers, it is possible 
 Learn more
 -----------
 
-Read our [documentation](https://docs.launchdarkly.com) for in-depth instructions on configuring and using LaunchDarkly. You can also head straight to the [complete reference guide for this SDK](https://docs.launchdarkly.com/sdk/client-side/ios).
+Read our [documentation](https://launchdarkly.com/docs/home?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme) for in-depth instructions on configuring and using LaunchDarkly. You can also head straight to the [complete reference guide for this SDK](https://launchdarkly.com/docs/sdk/client-side/ios?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme).
 
 Testing
 -------
@@ -132,9 +132,9 @@ About LaunchDarkly
     * Gradually roll out a feature to an increasing percentage of users, and track the effect that the feature has on key metrics (for instance, how likely is a user to complete a purchase if they have feature A versus feature B?).
     * Turn off a feature that you realize is causing performance problems in production, without needing to re-deploy, or even restart the application with a changed configuration file.
     * Grant access to certain features based on user attributes, like payment plan (eg: users on the ‘gold’ plan get access to more features than users in the ‘silver’ plan). Disable parts of your application to facilitate maintenance, without taking everything offline.
-* LaunchDarkly provides feature flag SDKs for a wide variety of languages and technologies. Read [our documentation](https://docs.launchdarkly.com/sdk) for a complete list.
+* LaunchDarkly provides feature flag SDKs for a wide variety of languages and technologies. Read [our documentation](https://launchdarkly.com/docs/sdk?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme) for a complete list.
 * Explore LaunchDarkly
-    * [launchdarkly.com](https://www.launchdarkly.com/ "LaunchDarkly Main Website") for more information
-    * [docs.launchdarkly.com](https://docs.launchdarkly.com/  "LaunchDarkly Documentation") for our documentation and SDK reference guides
+    * [launchdarkly.com](https://launchdarkly.com/?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme "LaunchDarkly Main Website") for more information
+    * [docs.launchdarkly.com](https://launchdarkly.com/docs/home?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme  "LaunchDarkly Documentation") for our documentation and SDK reference guides
     * [apidocs.launchdarkly.com](https://apidocs.launchdarkly.com/  "LaunchDarkly API Documentation") for our API documentation
-    * [blog.launchdarkly.com](https://blog.launchdarkly.com/  "LaunchDarkly Blog Documentation") for the latest product updates
+    * [blog.launchdarkly.com](https://launchdarkly.com/blog?utm_source=github&utm_medium=sdk_readme&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_readme  "LaunchDarkly Blog Documentation") for the latest product updates

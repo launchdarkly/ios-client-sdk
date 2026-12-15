@@ -446,10 +446,10 @@ This release introduces the ability to enable compression of event payloads. Whe
 
 ## [9.0.0] - 2023-08-02
 ### Added:
-- Added Automatic Mobile Environment Attributes functionality which makes it simpler to target your mobile customers based on application name or version, or on device characteristics including manufacturer, model, operating system, locale, and so on. To learn more, read [Automatic environment attributes](https://docs.launchdarkly.com/sdk/features/environment-attributes).
+- Added Automatic Mobile Environment Attributes functionality which makes it simpler to target your mobile customers based on application name or version, or on device characteristics including manufacturer, model, operating system, locale, and so on. To learn more, read [Automatic environment attributes](https://launchdarkly.com/docs/sdk/features/environment-attributes?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog).
 
 ### Removed
-- Removed LDUser and related functionality. Use LDContext instead. To learn more, read https://docs.launchdarkly.com/home/contexts.
+- Removed LDUser and related functionality. Use LDContext instead. To learn more, read https://launchdarkly.com/docs/home/flags/contexts?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog.
 
 ## [8.3.1] - 2023-10-31
 ### Changed:
@@ -464,7 +464,7 @@ This release introduces the ability to enable compression of event payloads. Whe
 
 ## [8.2.0] - 2023-08-02
 ### Changed:
-- Deprecated LDUser and related functionality. Use LDContext instead. To learn more, read https://docs.launchdarkly.com/home/contexts.
+- Deprecated LDUser and related functionality. Use LDContext instead. To learn more, read https://launchdarkly.com/docs/home/flags/contexts?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog.
 
 ## [8.1.0] - 2023-06-05
 ### Changed:
@@ -480,7 +480,7 @@ This release introduces the ability to enable compression of event payloads. Whe
 ## [8.0.0] - 2022-12-07
 The latest version of this SDK supports LaunchDarkly's new custom contexts feature. Contexts are an evolution of a previously-existing concept, "users." Contexts let you create targeting rules for feature flags based on a variety of different information, including attributes pertaining to users, organizations, devices, and more. You can even combine contexts to create "multi-contexts."
 
-For detailed information about this version, please refer to the list below. For information on how to upgrade from the previous version, please read the migration guide for [Swift](https://docs.launchdarkly.com/sdk/client-side/ios/migration-7-to-8-swift) or [Objective-C](https://docs.launchdarkly.com/sdk/client-side/ios/migration-7-to-8-objc).
+For detailed information about this version, please refer to the list below. For information on how to upgrade from the previous version, please read the migration guide for [Swift](https://launchdarkly.com/docs/sdk/client-side/ios/migration-7-to-8-swift?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog) or [Objective-C](https://launchdarkly.com/docs/sdk/client-side/ios/migration-7-to-8-objc?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog).
 
 ### Added:
 - The type `LDContext` defines the new context model.
@@ -523,7 +523,7 @@ For detailed information about this version, please refer to the list below. For
 - Correctly track whether the `LDUser.isAnonymous` property was set explicitly (or by not specifying a key). The variation result for flag rules targeting the `anonymous` property can differ depending on whether the property is set explicitly.
 
 ## [6.0.0] - 2022-05-04
-This major version has accompanying migration guides for [Swift](https://docs.launchdarkly.com/sdk/client-side/ios/migration-5-to-6-swift) and [Objective-C](https://docs.launchdarkly.com/sdk/client-side/ios/migration-5-to-6-objc). Please see the guide for more information on updating to this version of the SDK, as the following is just a summary of the changes.
+This major version has accompanying migration guides for [Swift](https://launchdarkly.com/docs/sdk/client-side/ios/migration-5-to-6-swift?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog) and [Objective-C](https://launchdarkly.com/docs/sdk/client-side/ios/migration-5-to-6-objc?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog). Please see the guide for more information on updating to this version of the SDK, as the following is just a summary of the changes.
 
 Note that Objective-C bridging types are prefixed by `Objc`, but that prefix is not exposed to code written in Objective-C. For example, changes listed to `ObjcLDClient` are changes to the class referred to as `LDClient` from within Objective-C.
 
@@ -631,7 +631,7 @@ Note that Objective-C bridging types are prefixed by `Objc`, but that prefix is 
 
 ## [5.2.0] - 2020-10-09
 ### Added
-- `LDUser` now has an optional `secondary` attribute to match other LaunchDarkly SDKs. For more on the behavior of this attribute see [the documentation on targeting users](https://docs.launchdarkly.com/home/flags/targeting-users).
+- `LDUser` now has an optional `secondary` attribute to match other LaunchDarkly SDKs. For more on the behavior of this attribute see [the documentation on targeting users](https://launchdarkly.com/docs/home/flags/target?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog).
 
 ### Fixed
 - Corrected a bug preventing private custom attribute names being recorded in events when all custom attributes are set to be private by including "custom" in the `LDUser.privateAttributes` or `LDConfig.privateUserAttributes` properties.
@@ -942,7 +942,7 @@ This is part of the Swift SDK beta and was renamed to `4.0.0-beta.1`. See [4.0.0
 
 ## [2.13.0] - 2018-06-01
 ### Added
-- To reduce the network bandwidth used for analytics events, feature request events are now sent as counters rather than individual events, and user details are now sent only at intervals rather than in each event. These behaviors can be modified through the LaunchDarkly UI and with the new configuration option `inlineUsersInEvents`. For more details, see [Data Export](https://docs.launchdarkly.com/home/data-export).
+- To reduce the network bandwidth used for analytics events, feature request events are now sent as counters rather than individual events, and user details are now sent only at intervals rather than in each event. These behaviors can be modified through the LaunchDarkly UI and with the new configuration option `inlineUsersInEvents`. For more details, see [Data Export](https://launchdarkly.com/docs/integrations/data-export?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog).
 - New property `inlineUserInEvents` in `LDConfig`. When `YES` includes the full user (excluding private attributes) in analytics `feature` and `custom` events. When `NO` includes only the `userKey`. Default: `NO`.
 - Calling `start` or `updateUser` (when started) on `LDClient` logs an analytics `identify` event. `identify` events contain the full user (excluding private attributes) regardless of `inlineUserInEvents`.
 - Adds analytics `summary` event used to track feature flag requests to the SDK.
@@ -998,7 +998,7 @@ This is part of the Swift SDK beta and was renamed to `4.0.0-beta.1`. See [4.0.0
 
 ## [2.10.0] - 2018-02-01
 ### Added
-- Support for specifying [private user attributes](https://docs.launchdarkly.com/home/users/attributes#creating-private-user-attributes) in order to prevent user attributes from being sent in analytics events back to LaunchDarkly. See the `allUserAttributesPrivate` and `privateUserAttributes` properties of `LDConfig` as well as the `privateAttributes` property of `LDUserBuilder`.
+- Support for specifying [private user attributes](https://launchdarkly.com/docs/home/flags/context-attributes?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog#creating-private-user-attributes) in order to prevent user attributes from being sent in analytics events back to LaunchDarkly. See the `allUserAttributesPrivate` and `privateUserAttributes` properties of `LDConfig` as well as the `privateAttributes` property of `LDUserBuilder`.
 
 ## [2.9.1] - 2017-12-05
 ### Fixed
@@ -1162,7 +1162,7 @@ This is part of the Swift SDK beta and was renamed to `4.0.0-beta.1`. See [4.0.0
 ### Added
 - Support for multivariate feature flags.  New methods for multivariate flags: `stringVariation`, `numberVariation`, `arrayVariation`, and `dictionaryVariation` have been added to `LDClient`.
 - Support for streaming and real-time feature flag updates
-- Added support for [background fetching](https://docs.launchdarkly.com/sdk/client-side/ios#background-fetch)
+- Added support for [background fetching](https://launchdarkly.com/docs/sdk/client-side/ios?utm_source=github&utm_medium=sdk_changelog&utm_campaign=devrel&utm_term=ios_client_sdk&utm_content=ios_client_sdk_changelog#background-fetch)
 
 ### Changed
 - In `LDClient`, `toggle` value is now called `boolVariation`
