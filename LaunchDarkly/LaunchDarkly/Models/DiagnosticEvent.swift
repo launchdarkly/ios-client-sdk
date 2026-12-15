@@ -108,6 +108,7 @@ struct DiagnosticConfig: Codable {
     let mobileKeyCount: Int
     let diagnosticRecordingIntervalMillis: Int
     let customHeaders: Bool
+    let eventPersistence: String
 
     init(config: LDConfig) {
         customBaseURI = config.baseUrl != LDConfig.Defaults.baseUrl
@@ -128,5 +129,16 @@ struct DiagnosticConfig: Codable {
         mobileKeyCount = 1 + (config.getSecondaryMobileKeys().count)
         diagnosticRecordingIntervalMillis = Int(exactly: round(config.diagnosticRecordingInterval * 1_000)) ?? .max
         customHeaders = !config.additionalHeaders.isEmpty || config.headerDelegate != nil
+        eventPersistence = config.eventPersistence.name
+    }
+}
+
+private extension EventPersistence {
+    var name: String {
+        switch self {
+        case .disabled: return "disabled"
+        case .deferred: return "deferred"
+        case .immediate: return "immediate"
+        }
     }
 }

@@ -187,6 +187,7 @@ final class DiagnosticEventSpec: QuickSpec {
         customConfig.maxCachedContexts = -2
         try! customConfig.setSecondaryMobileKeys(["test": "foobar1", "debug": "foobar2"])
         customConfig.diagnosticRecordingInterval = 600.0
+        customConfig.eventPersistence = .deferred
         customConfig.wrapperName = "ReactNative"
         customConfig.wrapperVersion = "0.1.0"
         return customConfig
@@ -216,6 +217,7 @@ final class DiagnosticEventSpec: QuickSpec {
                     expect(diagnosticConfig.mobileKeyCount) == 1
                     expect(diagnosticConfig.diagnosticRecordingIntervalMillis) == 900_000
                     expect(diagnosticConfig.customHeaders) == false
+                    expect(diagnosticConfig.eventPersistence) == "disabled"
                 }
             }
             context("init with custom config") {
@@ -242,6 +244,18 @@ final class DiagnosticEventSpec: QuickSpec {
                     expect(diagnosticConfig.mobileKeyCount) == 3
                     expect(diagnosticConfig.diagnosticRecordingIntervalMillis) == 600_000
                     expect(diagnosticConfig.customHeaders) == false
+                    expect(diagnosticConfig.eventPersistence) == "deferred"
+                }
+            }
+            context("init with each event persistence level") {
+                it("reports the level by name") {
+                    for (persistence, name) in [(EventPersistence.disabled, "disabled"),
+                                                (.deferred, "deferred"),
+                                                (.immediate, "immediate")] {
+                        var config = defaultConfig
+                        config.eventPersistence = persistence
+                        expect(DiagnosticConfig(config: config).eventPersistence) == name
+                    }
                 }
             }
             context("init with overflowing config values") {
@@ -277,7 +291,7 @@ final class DiagnosticEventSpec: QuickSpec {
                     }
                     it("encodes correct values to keys") {
                         encodesToObject(diagnosticConfig) { decoded in
-                            expect(decoded.count) == 17
+                            expect(decoded.count) == 18
                             expect(decoded["customBaseURI"]) == .bool(diagnosticConfig.customBaseURI)
                             expect(decoded["customEventsURI"]) == .bool(diagnosticConfig.customEventsURI)
                             expect(decoded["customStreamURI"]) == .bool(diagnosticConfig.customStreamURI)
@@ -294,6 +308,7 @@ final class DiagnosticEventSpec: QuickSpec {
                             expect(decoded["maxCachedContexts"]) == .number(Double(diagnosticConfig.maxCachedContexts))
                             expect(decoded["mobileKeyCount"]) == .number(Double(diagnosticConfig.mobileKeyCount))
                             expect(decoded["diagnosticRecordingIntervalMillis"]) == .number(Double(diagnosticConfig.diagnosticRecordingIntervalMillis))
+                            expect(decoded["eventPersistence"]) == .string(diagnosticConfig.eventPersistence)
                         }
                     }
                     it("can load and restore through codable protocol") {
@@ -314,6 +329,7 @@ final class DiagnosticEventSpec: QuickSpec {
                         expect(decoded?.maxCachedContexts) == diagnosticConfig.maxCachedContexts
                         expect(decoded?.mobileKeyCount) == diagnosticConfig.mobileKeyCount
                         expect(decoded?.diagnosticRecordingIntervalMillis) == diagnosticConfig.diagnosticRecordingIntervalMillis
+                        expect(decoded?.eventPersistence) == diagnosticConfig.eventPersistence
                     }
                 }
             }
