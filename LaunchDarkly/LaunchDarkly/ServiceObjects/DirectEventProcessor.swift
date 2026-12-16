@@ -102,6 +102,12 @@ class DirectEventProcessor: EventProcessor {
     /// Deliveries run here, off whatever thread recorded an event.
     private let deliveryQueue: DispatchQueue
 
+    /// Where the recovery runs: serial, so that a block of a higher QoS queued behind it raises the thread running it.
+    private let recoveryQueue = DispatchQueue(label: "com.launchdarkly.DirectEventProcessor.recoveryQueue", qos: .utility)
+    private let recoveryLock = UnfairLock()
+    /// Whether `deliveryQueue` is still suspended for the recovery. Only to be used while holding `recoveryLock`.
+    private var recoveryHoldsDeliveries = false
+
     /// Whether the store held events from a previous run of the application when this reporter started, and no delivery
     /// has run since to send them.
     ///
@@ -164,8 +170,9 @@ class DirectEventProcessor: EventProcessor {
         // doing it on the caller's thread would put file I/O in the way of the client starting up. At utility, below
         // the flag requests, which matter more at launch than what a previous run left. Not as a block on
         // `deliveryQueue`, whose own userInitiated QoS a block cannot go below; the queue is suspended instead, so
-        // everything enqueued on it meanwhile still runs after the recovery. Only where events persist, since memory
-        // holds nothing from a previous run.
+        // everything enqueued on it meanwhile still runs after the recovery. A delivery somebody asks for meanwhile
+        // raises it; see `expediteRecovery()`. Only where events persist, since memory holds nothing from a previous
+        // run.
         guard store.isPersisting
         else { return }
         let store = self.store
@@ -176,11 +183,15 @@ class DirectEventProcessor: EventProcessor {
             self?.reportVanished(recovered.vanishedEvents)
             self?.hasEventsFromPreviousRun = recovered.hasBatches
         }
+        recoveryLock.withLock { recoveryHoldsDeliveries = true }
         // Enforced, since the caller is usually the main thread, whose QoS would otherwise be carried over.
-        DispatchQueue.global(qos: .utility).async(qos: .utility, flags: .enforceQoS) { [weak self] in
+        recoveryQueue.async(qos: .utility, flags: .enforceQoS) { [weak self, recoveryLock] in
             do {
                 // Resumed whatever happens: a dispatch queue released while suspended traps.
-                defer { queue.resume() }
+                defer {
+                    recoveryLock.withLock { self?.recoveryHoldsDeliveries = false }
+                    queue.resume()
+                }
                 store.preparePayloadsFromInterruptedLogs()
                 let listing = store.listPendingBatches()
                 recovered.vanishedEvents = listing.vanishedEvents
@@ -497,9 +508,24 @@ extension DirectEventProcessor {
                                closing: Bool = false,
                                bypassingBackoff: Bool = false,
                                paced: Bool = false) {
+        if !paced {
+            expediteRecovery()
+        }
         if deliveryScheduler.queue(completion, closing: closing, bypassingBackoff: bypassingBackoff, paced: paced) {
             deliveryQueue.async { self.runDelivery() }
         }
+    }
+
+    /// Raises the recovery, where it still holds `deliveryQueue`, to the QoS of the delivery somebody is waiting on.
+    ///
+    /// At utility its disk I/O is throttled behind anybody else's, and a device busy with I/O, as one just started often
+    /// is, can hold it for a minute or more; a flush asked for meanwhile, `flushAndWait(timeout:)`'s included, would
+    /// wait that long or give up. The block queued here raises the thread running the recovery, its I/O included, or
+    /// has the recovery start at that QoS where it has not started yet.
+    private func expediteRecovery() {
+        guard recoveryLock.withLock({ recoveryHoldsDeliveries })
+        else { return }
+        recoveryQueue.async(qos: .userInitiated, flags: .enforceQoS) {}
     }
 
     private func runDelivery() {

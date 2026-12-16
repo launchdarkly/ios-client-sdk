@@ -834,6 +834,67 @@ class DirectEventProcessorSpec: QuickSpec {
         it(description, file: file, line: line, closure: closure)
     }
 
+    /// The scheduling priority the recovery runs at once it has reached for the disk, held there while a flush is asked
+    /// for or not. The commit queue is held too, since a commit waiting on the recovery's disk would raise it as well.
+    private static func recoveryPriority(flushingMeanwhile flushes: Bool) -> Int32? {
+        let reached = DispatchSemaphore(value: 0)
+        let released = DispatchSemaphore(value: 0)
+        let lock = UnfairLock()
+        var priority: Int32?
+        let store = EventStore(locatingDirectory: {
+                                   reached.signal()
+                                   _ = released.wait(timeout: .now() + Constants.deliveryTimeout)
+                                   lock.withLock { priority = currentThreadPriority() }
+                                   return EventStore.temporaryDirectory()
+                               },
+                               capacity: 100,
+                               persistEvents: true,
+                               logger: .disabled)
+        store.locksOpenLog = false
+        let commits = DispatchQueue(label: "com.launchdarkly.tests.suspended")
+        commits.suspend()
+        defer { commits.resume() }
+        let testContext = TestContext(store: store, eventPersistence: .immediate, commitQueue: commits)
+        defer { testContext.cleanUp() }
+
+        guard reached.wait(timeout: .now() + Constants.deliveryTimeout) == .success
+        else { return nil }
+        if flushes {
+            testContext.eventProcessor.flushReportingOutcome { _ in }
+        }
+        released.signal()
+        expect(lock.withLock { priority }).toEventuallyNot(beNil(), timeout: Constants.deliveryTimeout)
+        return lock.withLock { priority }
+    }
+
+    /// The scheduling priority a block runs at on a global queue of `qos`.
+    private static func priority(at qos: DispatchQoS) -> Int32 {
+        var priority: Int32?
+        let measured = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: qos.qosClass).async(qos: qos, flags: .enforceQoS) {
+            priority = currentThreadPriority()
+            measured.signal()
+        }
+        _ = measured.wait(timeout: .now() + Constants.deliveryTimeout)
+        expect(priority).toNot(beNil())
+        return priority ?? 0
+    }
+
+    /// The base priority of the current thread, which a QoS override raises, where `qos_class_self()` gives only the QoS
+    /// the thread asked for.
+    private static func currentThreadPriority() -> Int32? {
+        var info = thread_extended_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<thread_extended_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let thread = mach_thread_self()
+        defer { mach_port_deallocate(mach_task_self_, thread) }
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                thread_info(thread, thread_flavor_t(THREAD_EXTENDED_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? info.pth_priority : nil
+    }
+
     private func nullEventProcessorSpec() {
         describe("NullEventProcessor") {
             it("answers every flush off the caller's thread") {
@@ -2220,6 +2281,16 @@ extension DirectEventProcessorSpec {
                 // so whichever write reached the disk first would be the one asking.
                 expect(located.wait(timeout: .now() + Constants.deliveryTimeout)) == .success
                 expect(lock.withLock { onCallersThread }).toNot(contain(true))
+            }
+
+            itPersisting("raises the recovery to the priority of a flush asked for while it runs") {
+                expect(DirectEventProcessorSpec.recoveryPriority(flushingMeanwhile: true))
+                    >= DirectEventProcessorSpec.priority(at: .userInitiated)
+            }
+
+            itPersisting("leaves the recovery below the flag requests where nobody asks for a delivery") {
+                expect(DirectEventProcessorSpec.recoveryPriority(flushingMeanwhile: false))
+                    < DirectEventProcessorSpec.priority(at: .userInitiated)
             }
 
             itPersisting("has written the evaluations that came before a tracked event") {
