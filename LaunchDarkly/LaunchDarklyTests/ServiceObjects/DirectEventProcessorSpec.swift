@@ -2288,9 +2288,11 @@ extension DirectEventProcessorSpec {
                     >= DirectEventProcessorSpec.priority(at: .userInitiated)
             }
 
-            itPersisting("leaves the recovery below the flag requests where nobody asks for a delivery") {
+            itPersisting("leaves the recovery at utility where nobody asks for a delivery") {
+                // Against utility rather than below userInitiated: a process whose QoS is clamped, as `swift test` is
+                // on CI, runs both at the same priority.
                 expect(DirectEventProcessorSpec.recoveryPriority(flushingMeanwhile: false))
-                    < DirectEventProcessorSpec.priority(at: .userInitiated)
+                    <= DirectEventProcessorSpec.priority(at: .utility)
             }
 
             itPersisting("has written the evaluations that came before a tracked event") {
