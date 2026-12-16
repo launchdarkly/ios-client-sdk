@@ -78,6 +78,8 @@ private struct ClientSection: View {
 
     private var offlineToggle: some View {
         Toggle("Offline", isOn: Binding(get: { controller.isOffline }, set: { controller.setOffline($0) }))
+            // The client starting has already been given the toggle's state, and is not there to be told otherwise.
+            .disabled(controller.isRestarting)
             .fixedSize()
             .accessibilityIdentifier("offline_toggle")
     }
