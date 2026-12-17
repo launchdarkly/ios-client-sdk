@@ -79,6 +79,10 @@ final class EventCommitter {
     /// Its summarizer is guarded by `recordLock`, and its encoders are reached only under `commitLock`.
     private let eventBuffer: OutboundEventBuffer
 
+    /// Called by every commit before it can wait on the store's disk, which the reporter's startup recovery may be
+    /// holding at a low priority; the reporter raises it there. Set by the reporter before it starts, and never after.
+    var beforeCommit: (() -> Void)?
+
     // MARK: Guarded by commitLock
 
     /// Held for the whole of a commit, so that only one runs at a time.
@@ -418,6 +422,8 @@ final class EventCommitter {
     /// Requires `commitLock`.
     private func encodeAndCommitPending() {
         commitLock.assertOwned()
+        // Under `commitLock`, so a caller waiting for the lock waits on a commit that has already done this.
+        beforeCommit?()
         var through: UInt64 = 0
         let (run, summaries) = recordLock.withLock { () -> ([Event], [(tracker: FlagRequestTracker, context: LDContext)]) in
             let run = pending
