@@ -15,10 +15,31 @@ runs:
       shell: bash
       run: xcrun simctl list devices available
 
+    # Booted ahead of the device build, so that the disk work a simulator does after a cold boot is largely over by
+    # the time the tests run; tests timing their own work have failed behind it. The tests then run on that device by
+    # its UDID, the newest runtime's of that name, as `name=` would pick.
+    - name: Boot iOS Simulator
+      shell: bash
+      env:
+        IOS_SIM: ${{ inputs.ios-sim }}
+      run: |
+        name="${IOS_SIM##*name=}"
+        name="${name%%,*}"
+        udid=$(xcrun simctl list devices available -j | jq -r --arg name "$name" '
+          [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+            | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $version
+            | .value[] | select(.name == $name) | {udid, $version}]
+          | sort_by(.version) | last | .udid // empty')
+        if [ -n "$udid" ] && xcrun simctl boot "$udid"; then
+          echo "IOS_SIM_DESTINATION=platform=iOS Simulator,id=$udid" >> "$GITHUB_ENV"
+        else
+          echo "IOS_SIM_DESTINATION=$IOS_SIM" >> "$GITHUB_ENV"
+        fi
+
     - name: Build Tests for iOS device
       shell: bash
       run: xcodebuild build-for-testing -scheme 'LaunchDarkly_iOS' -sdk iphoneos CODE_SIGN_IDENTITY= | xcpretty
 
     - name: Build & Test on iOS Simulator
       shell: bash
-      run: xcodebuild test -scheme 'LaunchDarkly_iOS' -sdk iphonesimulator -destination '${{ inputs.ios-sim }}' CODE_SIGN_IDENTITY= | xcpretty
+      run: xcodebuild test -scheme 'LaunchDarkly_iOS' -sdk iphonesimulator -destination "$IOS_SIM_DESTINATION" CODE_SIGN_IDENTITY= | xcpretty

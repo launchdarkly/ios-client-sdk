@@ -834,6 +834,55 @@ class DirectEventProcessorSpec: QuickSpec {
         it(description, file: file, line: line, closure: closure)
     }
 
+    /// The scheduling priority the recovery, or the expiry at launch, runs at once released, having been held while
+    /// `meanwhile` was given the reporter and a context to record with. Held before the store is reached, so nothing
+    /// waits on the store's locks to raise it some other way.
+    private static func startupPriority(holding phase: StartupHoldingStore.Phase,
+                                        meanwhile act: (DirectEventProcessor, LDContext) -> Void) -> Int32? {
+        let testContext = TestContext(eventPersistence: .immediate)
+        defer { testContext.cleanUp() }
+        let inner = EventStore.temporary()
+        defer { inner.deleteEverything() }
+        let store = StartupHoldingStore(inner, holding: phase)
+        defer { store.release.signal() }
+        let reporter = DirectEventProcessor(service: testContext.serviceMock, onSyncComplete: nil, store: store, pacing: .noWaits).started()
+
+        guard store.reached.wait(timeout: .now() + Constants.deliveryTimeout) == .success
+        else { return nil }
+        act(reporter, testContext.context)
+        store.release.signal()
+        expect(store.priority).toEventuallyNot(beNil(), timeout: Constants.deliveryTimeout)
+        return store.priority
+    }
+
+    /// The scheduling priority a block runs at on a global queue of `qos`.
+    private static func priority(at qos: DispatchQoS) -> Int32 {
+        var priority: Int32?
+        let measured = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: qos.qosClass).async(qos: qos, flags: .enforceQoS) {
+            priority = currentThreadPriority()
+            measured.signal()
+        }
+        _ = measured.wait(timeout: .now() + Constants.deliveryTimeout)
+        expect(priority).toNot(beNil())
+        return priority ?? 0
+    }
+
+    /// The base priority of the current thread, which a QoS override raises, where `qos_class_self()` gives only the QoS
+    /// the thread asked for.
+    fileprivate static func currentThreadPriority() -> Int32? {
+        var info = thread_extended_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<thread_extended_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let thread = mach_thread_self()
+        defer { mach_port_deallocate(mach_task_self_, thread) }
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                thread_info(thread, thread_flavor_t(THREAD_EXTENDED_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? info.pth_priority : nil
+    }
+
     private func nullEventProcessorSpec() {
         describe("NullEventProcessor") {
             it("answers every flush off the caller's thread") {
@@ -2220,6 +2269,29 @@ extension DirectEventProcessorSpec {
                 // so whichever write reached the disk first would be the one asking.
                 expect(located.wait(timeout: .now() + Constants.deliveryTimeout)) == .success
                 expect(lock.withLock { onCallersThread }).toNot(contain(true))
+            }
+
+            for phase in [StartupHoldingStore.Phase.recovery, .expiry] {
+                itPersisting("raises the \(phase) to the priority of a flush asked for while it runs") {
+                    expect(DirectEventProcessorSpec.startupPriority(holding: phase) { reporter, _ in
+                        reporter.flushReportingOutcome { _ in }
+                    }) >= DirectEventProcessorSpec.priority(at: .userInitiated)
+                }
+
+                itPersisting("raises the \(phase) to the priority of a track committed at .immediate while it runs") {
+                    // A commit takes the store's I/O lock, which the recovery and the expiry hold while they read and
+                    // delete, and a track at .immediate commits on the caller's thread, usually the main one.
+                    expect(DirectEventProcessorSpec.startupPriority(holding: phase) { reporter, context in
+                        reporter.record(CustomEvent(key: "tracked", context: context))
+                    }) >= DirectEventProcessorSpec.priority(at: .userInitiated)
+                }
+
+                itPersisting("leaves the \(phase) at utility where nobody waits on it") {
+                    // Against utility rather than below userInitiated: a process whose QoS is clamped, as `swift test`
+                    // is on CI, runs both at the same priority.
+                    expect(DirectEventProcessorSpec.startupPriority(holding: phase) { _, _ in })
+                        <= DirectEventProcessorSpec.priority(at: .utility)
+                }
             }
 
             itPersisting("has written the evaluations that came before a tracked event") {
@@ -4997,6 +5069,84 @@ private final class RecoveryObservingStore: EventStoring {
             _ = release.wait(timeout: .now() + 5)
         }
         inner.preparePayloadsFromInterruptedLogs()
+    }
+}
+
+/// A store that holds the recovery, or the expiry at launch, before either reaches the store it wraps, and notes the
+/// scheduling priority it then runs at once released.
+private final class StartupHoldingStore: EventStoring {
+    enum Phase: CustomStringConvertible {
+        case recovery, expiry
+
+        var description: String {
+            switch self {
+            case .recovery: return "recovery"
+            case .expiry: return "expiry at launch"
+            }
+        }
+    }
+
+    let inner: EventStoring
+    /// Signalled once the phase is being held.
+    let reached = DispatchSemaphore(value: 0)
+    /// Signal to let it go on.
+    let release = DispatchSemaphore(value: 0)
+    private let phase: Phase
+    private let lock = UnfairLock()
+    private var expiries = 0
+    private var observedPriority: Int32?
+
+    init(_ inner: EventStoring, holding phase: Phase) {
+        self.inner = inner
+        self.phase = phase
+    }
+
+    var priority: Int32? { lock.withLock { observedPriority } }
+
+    var pendingEventCount: Int { inner.pendingEventCount }
+    var hasRoomForEventBytes: Bool { inner.hasRoomForEventBytes }
+    func admitsEvent(heldElsewhere: Int, capacity: Int) -> Bool { inner.admitsEvent(heldElsewhere: heldElsewhere, capacity: capacity) }
+    var isPersisting: Bool { inner.isPersisting }
+    var hasDirectory: Bool { inner.hasDirectory }
+    func stage(_ encodedEvent: Data, bypassingCapacity: Bool) -> Bool { inner.stage(encodedEvent, bypassingCapacity: bypassingCapacity) }
+    func reserve(_ events: Int) { inner.reserve(events) }
+    func stageReserved(_ encodedEvent: Data) -> Bool { inner.stageReserved(encodedEvent) }
+    func releaseReservations() { inner.releaseReservations() }
+    func commit() { inner.commit() }
+    func closeBatch() -> EventBatch? { inner.closeBatch() }
+    var holdsUnclosedEvents: Bool { inner.holdsUnclosedEvents }
+    func takeVanishedLogEvents() -> Int { inner.takeVanishedLogEvents() }
+    func payload(of batch: EventBatch) throws -> BatchPayload? { try inner.payload(of: batch) }
+    func remove(_ batch: EventBatch) { inner.remove(batch) }
+    func startedSending(_ batch: EventBatch) { inner.startedSending(batch) }
+    func stoppedSending(_ batch: EventBatch) { inner.stoppedSending(batch) }
+    func listPendingBatches() -> BatchListing { inner.listPendingBatches() }
+    func close() { inner.close() }
+
+    func preparePayloadsFromInterruptedLogs() {
+        if phase == .recovery {
+            hold()
+        }
+        inner.preparePayloadsFromInterruptedLogs()
+    }
+
+    /// Only the first call is held, the launch's; later ones are a delivery's.
+    func discardExpired() -> Int {
+        let first = lock.withLock { () -> Bool in
+            expiries += 1
+            return expiries == 1
+        }
+        if phase == .expiry && first {
+            hold()
+        }
+        return inner.discardExpired()
+    }
+
+    private func hold() {
+        reached.signal()
+        _ = release.wait(timeout: .now() + DirectEventProcessorSpec.Constants.deliveryTimeout)
+        let priority = DirectEventProcessorSpec.currentThreadPriority()
+        lock.withLock { observedPriority = priority }
     }
 }
 
