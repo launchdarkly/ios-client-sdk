@@ -34,7 +34,8 @@ extension HTTPURLResponse {
 
         /// Whether the events service refused an event payload for what it holds rather than for who sent it: one it
         /// cannot read, too large for it, of a type it does not take, or read but not accepted. Posting the same body
-        /// again will not change the answer, though another body may be taken.
+        /// again will not change the answer, though another body may be taken. One too large is dropped at once; the
+        /// others are dropped on the second refusal in a row.
         static func isEventPayloadRefused(_ statusCode: Int) -> Bool {
             [badRequest, contentTooLarge, unsupportedMediaType, unprocessableContent].contains(statusCode)
         }

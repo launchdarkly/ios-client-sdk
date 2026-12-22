@@ -119,9 +119,9 @@ final class RetryStateSpec: XCTestCase {
         XCTAssertEqual(retry.recordFailure(unexpected: false, retryAfter: nil), 1)
     }
 
-    func testDeliveryRefusalWaitsAboutEightAndAHalfMinutesAndDoublesToAnHour() {
+    func testDeliveryRefusalWaitsFiveMinutesAndDoublesToAnHour() {
         let retry = DeliveryRetryState(flushInterval: 30)
-        for expected in [512, 1024, 2048, 3600] as [TimeInterval] {
+        for expected in [300, 600, 1200, 2400, 3600, 3600] as [TimeInterval] {
             XCTAssertEqual(retry.recordFailure(unexpected: true, retryAfter: nil), expected)
         }
     }
@@ -131,7 +131,7 @@ final class RetryStateSpec: XCTestCase {
         for _ in 0..<12 {
             retry.recordFailure(unexpected: false, retryAfter: nil)
         }
-        XCTAssertEqual(retry.recordFailure(unexpected: true, retryAfter: nil), 512)
+        XCTAssertEqual(retry.recordFailure(unexpected: true, retryAfter: nil), 300)
     }
 
     func testDeliveryExtendedDelaysAreNeverBelowTheInitialDelay() {
@@ -143,7 +143,7 @@ final class RetryStateSpec: XCTestCase {
     func testDeliveryOrdinaryFailureAfterARefusalKeepsTheLongerCeiling() {
         let retry = DeliveryRetryState(flushInterval: 30)
         retry.recordFailure(unexpected: true, retryAfter: nil)
-        XCTAssertEqual(retry.recordFailure(unexpected: false, retryAfter: nil), 1024)
+        XCTAssertEqual(retry.recordFailure(unexpected: false, retryAfter: nil), 600)
     }
 
     func testDeliveryAcceptedDeliveryPutsEverythingBack() {
@@ -202,7 +202,7 @@ final class RetryStateSpec: XCTestCase {
 
         XCTAssertLessThanOrEqual(retry.remainingWait, waiting)
         // The next step is the one after the first refusal, not five steps on.
-        XCTAssertEqual(retry.recordFailure(unexpected: true, retryAfter: nil), 1024)
+        XCTAssertEqual(retry.recordFailure(unexpected: true, retryAfter: nil), 600)
     }
 
     func testDeliveryRetryAfterDuringTheWaitCanOnlyLengthenIt() {
@@ -240,7 +240,7 @@ final class RetryStateSpec: XCTestCase {
         let refused = DeliveryRetryState(flushInterval: 30)
         refused.recordFailure(unexpected: true, retryAfter: nil)
         XCTAssertFalse(refused.endOrdinaryWait())
-        XCTAssertGreaterThan(refused.remainingWait, 500)
+        XCTAssertGreaterThan(refused.remainingWait, 290)
 
         let directed = DeliveryRetryState(flushInterval: 30)
         directed.recordFailure(unexpected: false, retryAfter: 10)

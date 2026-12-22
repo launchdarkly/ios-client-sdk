@@ -4059,8 +4059,8 @@ extension DirectEventProcessorSpec {
                 expectKeptThroughRefusals(status: 503, persistence: .disabled, refusedFlushes: 3)
             }
 
-            // Each has to keep the batch, not only 503: a refusal such as a 401 only waits longer. Not a 400, 413, 415 or
-            // 422, which drop the batch when they come twice in a row; see below.
+            // Each has to keep the batch, not only 503: a refusal such as a 401 only waits longer. Not a 400, 415 or 422,
+            // which drop the batch when they come twice in a row, nor a 413, which drops it at once; see below.
             for status in [401, 403, 404, 408, 429, 500, 502, 504] {
                 it("keeps a batch refused with HTTP \(status) past the retry") {
                     expectKeptThroughRefusals(status: status, persistence: persistence, refusedFlushes: 2)
@@ -4109,7 +4109,7 @@ extension DirectEventProcessorSpec {
                 expect(testContext.serviceMock.publishEventDataCallCount) == 1
             }
 
-            for status in [400, 413, 415, 422] {
+            for status in [400, 415, 422] {
                 it("drops a batch refused with HTTP \(status) twice in a row, and no longer holds the ones behind it") {
                     testContext = TestContext(retryState: DirectEventProcessorSpec.withoutBackoff())
                     testContext.serviceMock.respondToEvents(with: status)
@@ -4134,7 +4134,7 @@ extension DirectEventProcessorSpec {
 
             it("counts different refusals of the payload in a row together") {
                 testContext = TestContext(retryState: DirectEventProcessorSpec.withoutBackoff())
-                testContext.serviceMock.eventStatusForPost = { post in [1: 413, 2: 400][post] ?? 202 }
+                testContext.serviceMock.eventStatusForPost = { post in [1: 415, 2: 400][post] ?? 202 }
                 testContext.eventProcessor.record(CustomEvent(key: "refused", context: testContext.context))
                 testContext.eventProcessor.isOnline = true
                 expect(testContext.flushOutcome()) == false
@@ -4160,15 +4160,95 @@ extension DirectEventProcessorSpec {
                 expect(testContext.flushOutcome()) == true
             }
 
-            // The SDK's own backoff: a refusal such as a 401 would wait eight and a half minutes before the second post.
-            it("retries a batch refused with HTTP 413 a second later, as it does a 400") {
+            it("drops a batch refused with HTTP 413 at once, without posting it again") {
                 testContext = TestContext()
-                testContext.serviceMock.respondToEvents(with: HTTPURLResponse.StatusCodes.contentTooLarge)
+                testContext.serviceMock.eventStatusForPost = { post in post == 1 ? HTTPURLResponse.StatusCodes.contentTooLarge : 202 }
+                testContext.eventProcessor.record(CustomEvent(key: "too-large", context: testContext.context))
+                testContext.eventProcessor.isOnline = true
+                // False for the loss, which the flush that met it hears about.
+                expect(testContext.flushOutcome()) == false
+                expect(testContext.serviceMock.publishEventDataCallCount) == 1
+                expect(testContext.store.pendingBatches()).to(beEmpty())
+
+                // Past the second a retry would have waited.
+                waitLettingTimersFire(1.5)
+                expect(testContext.serviceMock.publishEventDataCallCount) == 1
+
+                // Delivery goes on: what is recorded next is taken.
+                testContext.eventProcessor.record(CustomEvent(key: "next", context: testContext.context))
+                testContext.eventProcessor.flush(completion: nil)
+                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)).toEventually(equal([["too-large"], ["next"]]), timeout: Constants.deliveryTimeout)
+            }
+
+            it("posts what is flushed after a batch dropped for HTTP 413 only once the ordinary wait is over") {
+                testContext = TestContext()
+                testContext.serviceMock.eventStatusForPost = { post in post == 1 ? HTTPURLResponse.StatusCodes.contentTooLarge : 202 }
                 testContext.eventProcessor.record(CustomEvent(key: "too-large", context: testContext.context))
                 testContext.eventProcessor.isOnline = true
                 expect(testContext.flushOutcome()) == false
+
+                // The refusal still set the second's wait an ordinary failure does, which this flush sits out.
+                testContext.eventProcessor.record(CustomEvent(key: "next", context: testContext.context))
+                let start = Date()
+                testContext.eventProcessor.flush(completion: nil)
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(2), timeout: .seconds(3))
+                expect(Date().timeIntervalSince(start)) > 0.5
+                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)) == [["too-large"], ["next"]]
+                expect(testContext.store.pendingBatches()).toEventually(beEmpty(), timeout: Constants.deliveryTimeout)
+            }
+
+            it("posts no more often than the backoff allows while every batch is refused with HTTP 413") {
+                testContext = TestContext()
+                testContext.serviceMock.respondToEvents(with: HTTPURLResponse.StatusCodes.contentTooLarge)
+                testContext.eventProcessor.record(CustomEvent(key: "first", context: testContext.context))
+                testContext.eventProcessor.isOnline = true
+                expect(testContext.flushOutcome()) == false
+                expect(testContext.serviceMock.publishEventDataCallCount) == 1
+
+                // A second later, as the retry of a failed post would be, and dropped as the first was.
+                testContext.eventProcessor.record(CustomEvent(key: "second", context: testContext.context))
+                expect(testContext.flushOutcome()) == false
                 expect(testContext.serviceMock.publishEventDataCallCount) == 2
-                expect(testContext.store.pendingBatches()).to(beEmpty())
+
+                // Two seconds now, which a flush neither posts in nor waits out.
+                testContext.eventProcessor.record(CustomEvent(key: "third", context: testContext.context))
+                testContext.eventProcessor.flush(completion: nil)
+                waitLettingTimersFire(1)
+                expect(testContext.serviceMock.publishEventDataCallCount) == 2
+                expect(testContext.serviceMock.publishEventDataCallCount).toEventually(equal(3), timeout: .seconds(3))
+                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)) == [["first"], ["second"], ["third"]]
+                expect(testContext.store.pendingBatches()).toEventually(beEmpty(), timeout: Constants.deliveryTimeout)
+            }
+
+            it("waits as for an ordinary failure after HTTP 413, not as for a refusal such as a 401") {
+                // An extended wait would hold the second batch for half a minute.
+                testContext = TestContext(retryState: DeliveryRetryState(initialDelay: 0.05, normalCeiling: 0.05, extendedInitialDelay: 30, extendedCeiling: 30))
+                testContext.serviceMock.eventStatusForPost = { post in post == 1 ? HTTPURLResponse.StatusCodes.contentTooLarge : 202 }
+                testContext.eventProcessor.record(CustomEvent(key: "too-large", context: testContext.context))
+                testContext.eventProcessor.isOnline = true
+                expect(testContext.flushOutcome()) == false
+
+                testContext.eventProcessor.record(CustomEvent(key: "next", context: testContext.context))
+                testContext.eventProcessor.flush(completion: nil)
+                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)).toEventually(equal([["too-large"], ["next"]]), timeout: .seconds(2))
+            }
+
+            it("drops only one batch refused with HTTP 413 in a delivery that bypasses the backoff") {
+                // Such a delivery is not held between batches, so without a limit it would drop every batch waiting
+                // where something on the way finds them all too large.
+                testContext = TestContext(retryState: DeliveryRetryState(initialDelay: 1, normalCeiling: 1, extendedInitialDelay: 512, extendedCeiling: 3600))
+                // Kept, so that the bypassing delivery has a batch waiting as well as the one it closes.
+                testContext.serviceMock.eventStatusForPost = { post in post == 1 ? HTTPURLResponse.StatusCodes.unauthorized : HTTPURLResponse.StatusCodes.contentTooLarge }
+                testContext.eventProcessor.record(CustomEvent(key: "first", context: testContext.context))
+                testContext.eventProcessor.isOnline = true
+                expect(testContext.flushOutcome()) == false
+                testContext.eventProcessor.record(CustomEvent(key: "second", context: testContext.context))
+
+                expect(testContext.flushBypassingBackoffOutcome()) == false
+
+                // The one waiting was dropped. The one this delivery closed was posted, and is kept.
+                expect(testContext.serviceMock.publishedEventPayloads.map(customKeys)) == [["first"], ["first"], ["second"]]
+                expect(testContext.store.pendingBatches().count) == 1
             }
 
             it("drops a batch only for two refusals of the payload in a row") {
@@ -4182,7 +4262,7 @@ extension DirectEventProcessorSpec {
                 expect(Set(testContext.serviceMock.publishedPayloadIds).count) == 1
             }
 
-            for status in [400, 413] {
+            for status in [400, 422] {
                 it("posts what is flushed after a batch dropped for HTTP \(status) once the backoff allows") {
                     testContext = TestContext(eventCapacity: 100)
                     testContext.serviceMock.respondToEvents(with: status)
@@ -4208,7 +4288,7 @@ extension DirectEventProcessorSpec {
             }
 
             it("keeps a refused batch and posts it again once the longer wait is over") {
-                // Cut to a second and a half here from the eight and a half minutes the SDK waits.
+                // Cut to a second and a half here from the five minutes the SDK waits.
                 testContext = TestContext(retryState: DeliveryRetryState(initialDelay: 1, normalCeiling: 1, extendedInitialDelay: 1.5, extendedCeiling: 1.5))
                 testContext.serviceMock.respondToEvents(with: HTTPURLResponse.StatusCodes.unauthorized)
                 testContext.eventProcessor.record(CustomEvent(key: "refused", context: testContext.context))
@@ -4259,7 +4339,7 @@ extension DirectEventProcessorSpec {
                 testContext.serviceMock.respondToEvents(with: HTTPURLResponse.StatusCodes.unauthorized)
                 testContext.eventProcessor.record(CustomEvent(key: "refused", context: testContext.context))
                 testContext.eventProcessor.isOnline = true
-                // A refusal, after which the backoff allows nothing for about eight and a half minutes.
+                // A refusal, after which the backoff allows nothing for minutes.
                 expect(testContext.flushOutcome()) == false
                 testContext.serviceMock.stubEventResponse(success: true)
                 testContext.serviceMock.eventStatusForPost = nil

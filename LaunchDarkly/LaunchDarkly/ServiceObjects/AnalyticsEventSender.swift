@@ -44,8 +44,9 @@ final class AnalyticsEventSender {
 
         os_log("%s Sending events failed with error: %s response: %s", log: service.config.logger, type: .debug, typeName(and: #function), String(describing: error), String(describing: response))
         let statusCode = response?.statusCode
-        // A refusal of the payload waits like a 400: the processor drops the batch after a second in a row, and the
-        // batches behind it are not to be held back an extended wait meanwhile.
+        // A refusal of the payload waits like a 400: the processor drops the batch, at once where it is too large and
+        // after a second in a row otherwise, and the batches behind it are not to be held back an extended wait
+        // meanwhile.
         let unexpected = statusCode.map {
             HTTPURLResponse.StatusCodes.isTerminalStatusCode($0) && !HTTPURLResponse.StatusCodes.isEventPayloadRefused($0)
         } ?? false

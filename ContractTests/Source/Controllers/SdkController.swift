@@ -43,6 +43,7 @@ final class SdkController: RouteCollection {
             "retry-conformance-fdv1-streaming",
             "retry-conformance-fdv1-polling",
             "client-event-source-http-errors",
+            "event-delivery-cooldown",
             "tls:verify-peer"
         ]
 

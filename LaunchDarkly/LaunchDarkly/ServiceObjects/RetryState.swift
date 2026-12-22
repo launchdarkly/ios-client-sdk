@@ -8,8 +8,8 @@ private struct Constants {
     // The consecutive successful polls that clear the backoff.
     static let pollingResetThreshold = 2
     static let deliveryInitialDelay: TimeInterval = 1
-    // The first wait after an unexpected failure: 2^9 initial delays, about eight and a half minutes.
-    static let deliveryExtendedInitialDelay: TimeInterval = 512
+    // The first wait after an unexpected failure.
+    static let deliveryExtendedInitialDelay: TimeInterval = 5 * 60
     static let maxServerDirectedWait: TimeInterval = 60 * 60
 }
 
@@ -110,7 +110,7 @@ final class PollingRetryState {
 /// - After an ordinary failure, such as no network or a 5xx without `Retry-After`, the wait grows from a second up to
 ///   the flush interval, so it is never later than the schedule already would be. Going online again ends it.
 /// - The service sets the wait with a `Retry-After`, or with a refusal likely to last, such as a 401 or 403, which
-///   waits about eight and a half minutes, doubling up to an hour, rather than deleting the batch: a valid key is
+///   waits five minutes, doubling up to an hour, rather than deleting the batch: a valid key is
 ///   sometimes refused for minutes during an incident, and every event the fleet recorded meanwhile would be lost.
 ///   Once refused, every wait until a delivery is accepted is of this kind. Going online again keeps it.
 ///
