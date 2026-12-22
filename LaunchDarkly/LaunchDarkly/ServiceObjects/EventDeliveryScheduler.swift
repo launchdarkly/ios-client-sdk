@@ -36,6 +36,8 @@ final class EventDeliveryRun {
     /// The batches whose read failed in this delivery, which it passes by rather than reading again. Only to be used
     /// while holding `lock`.
     private var passedBy: Set<String> = []
+    /// Whether it has dropped a batch the service refused as too large. Only to be used while holding `lock`.
+    private var droppedTooLarge = false
 
     init(isClosing: Bool, bypassesBackoff: Bool, isPaced: Bool, gap: TimeInterval) {
         self.isClosing = isClosing
@@ -67,6 +69,16 @@ final class EventDeliveryRun {
     /// Whether this delivery passed any batch by after its read failed, and so left one unsent.
     var passedAnyBy: Bool {
         lock.withLock { !passedBy.isEmpty }
+    }
+
+    /// Notes that this delivery dropped a batch the service refused as too large, which it does once at most.
+    func dropABatchAsTooLarge() {
+        lock.withLock { droppedTooLarge = true }
+    }
+
+    /// Whether this delivery has dropped a batch the service refused as too large, in either of its passes.
+    var hasDroppedABatchAsTooLarge: Bool {
+        lock.withLock { droppedTooLarge }
     }
 
     /// Ends the pacing, so that the rest go back to back, or, offline, stop.

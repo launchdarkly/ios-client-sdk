@@ -19,7 +19,7 @@ public enum FlushResult: Int {
     case offline
     /// A delivery did not get its events out, or events the SDK had accepted were lost. Events the service refused or
     /// that failed to post are kept, and posted again once the backoff allows. Events that could not be serialized, or
-    /// whose payload LaunchDarkly refused twice in a row, are lost, and are not sent again.
+    /// whose payload LaunchDarkly refused twice in a row or once as too large, are lost, and are not sent again.
     case failed
 
     /// - Parameters:
@@ -159,8 +159,8 @@ extension LDClient {
      15 seconds there.
 
      It posts even while delivery is backing off after a failure, as closing the client does, since it is for a moment
-     after which the SDK may not get to send. After a refusal such as a 401 or 403 the SDK waits about eight and a half
-     minutes before posting again, doubling up to an hour, and a call that sat that out would make no attempt at all.
+     after which the SDK may not get to send. After a refusal such as a 401 or 403 the SDK waits five minutes before
+     posting again, doubling up to an hour, and a call that sat that out would make no attempt at all.
      A post that fails then leaves the wait as it was, so `flush`, `flush(timeout:completion:)` and the periodic
      delivery go on waiting out the same one rather than a longer one. That also means nothing slows these posts down:
      a call made routinely, rather than just before the process is suspended or ends, posts once per call for as long
@@ -174,9 +174,9 @@ extension LDClient {
      - returns: `true` if LaunchDarkly accepted the events, or there were none to send. `false` if the timeout expired
        first, the client is offline or closed, or the events did not get out. Events the service refused or that
        failed to post are kept, and posted again once the backoff allows, or by the next call to this method. Events
-       that could not be serialized, or whose payload LaunchDarkly refused twice in a row, are lost, and calling this
-       again does not resend them. A `false` because the timeout expired does not mean the events were not sent: the
-       delivery is left running, and may still arrive.
+       that could not be serialized, or whose payload LaunchDarkly refused twice in a row or once as too large, are
+       lost, and calling this again does not resend them. A `false` because the timeout expired does not mean the
+       events were not sent: the delivery is left running, and may still arrive.
      */
     @discardableResult
     public func flushAndWait(timeout: TimeInterval) -> Bool {

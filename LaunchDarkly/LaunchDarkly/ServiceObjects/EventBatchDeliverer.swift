@@ -25,7 +25,7 @@ final class EventBatchDeliverer {
         /// Every batch was accepted.
         case delivered
         /// Every batch was accepted or lost for good, and at least one was lost: unreadable, damaged, deleted unsent, or
-        /// had its payload refused `badRequestsBeforeDropping` times in a row.
+        /// had its payload refused as too large, or `badRequestsBeforeDropping` times in a row.
         case lost
         /// The pass got through every batch, and this delivery passed at least one by: its read failed, and it is kept
         /// for a later delivery to read again.
@@ -49,10 +49,10 @@ final class EventBatchDeliverer {
         case blocked
     }
 
-    /// How many refusals of the payload in a row drop a batch: a 400, 413, 415 or 422, in any mix
-    /// (`isEventPayloadRefused`). Each says the service will not take this body, which posting it again will not
-    /// change, and a kept batch is the oldest and so the next posted: kept for good, it would hold every batch behind
-    /// it. Two rather than one, so one from a proxy or an incident costs nothing.
+    /// How many refusals of the payload in a row drop a batch: a 400, 415 or 422, in any mix. Each says the service
+    /// will not take this body, which posting it again will not change, and a kept batch is the oldest and so the next
+    /// posted: kept for good, it would hold every batch behind it. Two rather than one, so one from a proxy or an
+    /// incident costs nothing. A 413 is not counted: a body too large is dropped the first time, without a retry.
     static let badRequestsBeforeDropping = 2
 
     /// How many counted failed reads in a row drop a batch. A read that fails is mostly one that will go on failing, a
@@ -285,18 +285,17 @@ final class EventBatchDeliverer {
                 let wait = run.bypassesBackoff
                     ? self.retryState.recordFailureDuringWait(unexpected: failure.unexpected, retryAfter: failure.retryAfter)
                     : self.retryState.recordFailure(unexpected: failure.unexpected, retryAfter: failure.retryAfter)
-                if self.countBadRequest(batch, statusCode: failure.statusCode) >= EventBatchDeliverer.badRequestsBeforeDropping {
-                    // The rest are still attempted, once the backoff allows.
-                    os_log("%s dropping %d event(s) whose payload the service refused %d times in a row, last with HTTP %d", log: self.service.config.logger, type: .error, self.typeName(and: #function), batch.eventCount, EventBatchDeliverer.badRequestsBeforeDropping, failure.statusCode ?? 0)
-                    self.store.remove(batch)
-                    self.reportBatchLost(batch)
-                    self.owner?.reportSyncComplete(failure.error)
-                    pass.lostAnything = true
-                    pass.moveOn()
-                    self.advance(pass)
+                let refusals = self.countBadRequest(batch, statusCode: failure.statusCode)
+                let tooLarge = failure.statusCode == HTTPURLResponse.StatusCodes.contentTooLarge
+                // A second batch too large in one delivery is more likely something on the way refusing every batch
+                // than two batches too large. It is kept, which ends the pass, so a delivery that bypasses the backoff,
+                // as the one at close does, cannot drop every batch waiting one after another.
+                let anotherTooLarge = tooLarge && run.hasDroppedABatchAsTooLarge
+                if !anotherTooLarge && (tooLarge || refusals >= EventBatchDeliverer.badRequestsBeforeDropping) {
+                    self.drop(batch, refusedWith: failure, tooLarge: tooLarge, pass)
                     return
                 }
-                guard !pass.retried, wait <= self.retryState.initialDelay
+                guard !anotherTooLarge, !pass.retried, wait <= self.retryState.initialDelay
                 else {
                     // Told once the pass gives the batch up, not for a failure its retry may still answer.
                     self.owner?.reportSyncComplete(failure.error)
@@ -307,6 +306,23 @@ final class EventBatchDeliverer {
                 self.retry(batch, payload, leftOut: leftOut, pass, after: wait, failedWith: failure.error)
             }
         }
+    }
+
+    /// Drops a batch whose payload the service will not take, as lost, and goes on with the pass. The rest are still
+    /// attempted, once the backoff allows.
+    private func drop(_ batch: EventBatch, refusedWith failure: AnalyticsEventSender.Failure, tooLarge: Bool, _ pass: EventDeliveryPass) {
+        if tooLarge {
+            os_log("%s dropping %d event(s) in a payload the service refused as too large", log: service.config.logger, type: .error, typeName(and: #function), batch.eventCount)
+            pass.run.dropABatchAsTooLarge()
+        } else {
+            os_log("%s dropping %d event(s) whose payload the service refused %d times in a row, last with HTTP %d", log: service.config.logger, type: .error, typeName(and: #function), batch.eventCount, EventBatchDeliverer.badRequestsBeforeDropping, failure.statusCode ?? 0)
+        }
+        store.remove(batch)
+        reportBatchLost(batch)
+        owner?.reportSyncComplete(failure.error)
+        pass.lostAnything = true
+        pass.moveOn()
+        advance(pass)
     }
 
     /// Posts the batch whose post just failed again once `wait` has passed, as the pass's retry.
@@ -387,7 +403,7 @@ final class EventBatchDeliverer {
 
     /// - Parameter statusCode: the response's status, or nil where there was no response.
     /// - Returns: how many refusals of the payload in a row this batch has had, counting this response; zero for any
-    ///   other status, which ends the run, and once the batch is dropped.
+    ///   other status, a 413 included, which ends the run, and once the batch is dropped.
     private func countBadRequest(_ batch: EventBatch, statusCode: Int?) -> Int {
         lock.withLock {
             guard let statusCode
@@ -401,7 +417,8 @@ final class EventBatchDeliverer {
                 }
                 return 0
             }
-            guard HTTPURLResponse.StatusCodes.isEventPayloadRefused(statusCode)
+            guard HTTPURLResponse.StatusCodes.isEventPayloadRefused(statusCode),
+                  statusCode != HTTPURLResponse.StatusCodes.contentTooLarge
             else {
                 badRequests = nil
                 return 0
